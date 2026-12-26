@@ -131,3 +131,58 @@ que je peux mener avec le fondateur dès qu'il donne son feu vert.
    push FCM reçu arrière-plan Android.
 6. **Charge/limites** : plus de 12 avis/min depuis une même IP → 429.
 
+
+---
+
+## CORRECTIONS DU 27/12 — SESSION « DÉCONNEXIONS, CHATBOT GROQ, ADMIN, PAIEMENT AUTO »
+
+### P0 fermée en production
+- **Règles Firestore déployées** : la production tournait encore avec
+  `allow read, write: if request.auth != null` (tout utilisateur connecté
+  pouvait lire/écrire TOUS les documents, soldes compris). Les règles
+  strictes du dépôt ne compilaient jamais (opérateur `|` entre Sets non
+  supporté → remplacé par `concat().toSet()`). Déploiement effectué via
+  l'API Firebase Rules (release `cloud.firestore` → ruleset `b5893128`).
+
+### Admin — protection serveur réelle
+- Claim personnalisé `admin = true` défini pour le compte fondateur
+  (UID HbYV…2) via le SDK Admin ; document `admins/{uid}` créé.
+- Nouvelle fonction `/api/admin/verify` : vérifie le jeton (signature,
+  révocation, claim) puis les pages `admin/index.html`,
+  `admin/users.html`, `admin-notifications.html` déconnectent si le
+  serveur refuse (testé en production : utilisateur normal → bloqué).
+
+### Transactions
+- `handleApproveDeposit` : lectures DANS la transaction (`transaction.get`)
+  → plus de lost update ni double crédit ; contrôle d'idempotence.
+- `handleRejectDeposit` définie (ReferenceError corrigée).
+
+### Déconnexions involontaires
+- Grâce 4 s + 6 s à double vérification avant redirection (16 pages),
+  indicateur « Restauration de votre session… », message
+  « Session expirée » sur `login.html?reason=session`.
+- 20 liens inter-origines supprimés (web.app, github.io) : la session
+  ne suivait pas l'utilisateur entre domaines.
+
+### Chatbot
+- 3 clés API supprimées du client (Mistral, Groq, OpenRouter).
+- `/api/chat` (serverless) : clé Groq dans Vercel (`GROQ_API_KEY`),
+  jeton utilisateur vérifié, prompt système côté serveur, limite de
+  débit, chaîne de repli automatique des modèles
+  (gpt-oss-120b → gpt-oss-20b → qwen3.8-27b). Testé : réponse réelle.
+- ⚠️ La clé fournie par le fondateur répond, mais l'ANCIENNE clé (commitée
+  publiquement dans chat.html) doit être considérée comme compromise et
+  supprimée du projet Groq.
+
+### Paiement automatique (page Recharger refondue)
+- Champ montant seul + montants rapides ; moyens manuels/WhatsApp/logos
+  opérateurs supprimés ; opérateur choisi sur la page de paiement.
+- `/api/payments/initiate` (création dépôt côté serveur, limites,
+  session agrégateur CinetPay), `/api/payments/webhook` (vérification
+  officielle + crédit idempotent anti-double-crédit),
+  `/api/payments/verify` (contrôle au retour client).
+- Variables Vercel requises : `CINETPAY_API_KEY`, `CINETPAY_SITE_ID`
+  (tant qu'elles sont absentes → 503 propre « paiement non activé »).
+
+### Secrets Vercel configurés
+`GROQ_API_KEY`, `FIREBASE_SERVICE_ACCOUNT_JSON` (+ Telegram déjà en place).

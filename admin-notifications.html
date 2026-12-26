@@ -211,6 +211,14 @@ async function verifyAdminAccount(user) {
   const ADMIN_EMAIL = 'gagneavecia@gmail.com';
   if (!user || user.email !== ADMIN_EMAIL || user.emailVerified !== true) return false;
   try {
+    // 1) Vérification SERVEUR du jeton (claim admin + révocation)
+    const idToken = await user.getIdToken(true);
+    const resp = await fetch('/api/admin/verify', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + idToken }
+    });
+    if (!resp.ok) return false;
+    // 2) Sonde Firestore (admins/{uid}, protégée par les règles)
     await getDoc(doc(db, 'admins', user.uid));
     return true;
   } catch (e) {
