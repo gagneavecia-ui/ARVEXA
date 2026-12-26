@@ -1,12 +1,10 @@
 {
-  "functions": [
-    {
-      "source": "api/notify.js",
-      "runtime": "nodejs20.x",
+  "functions": {
+    "api/notify.js": {
       "memory": 128,
       "maxDuration": 10
     }
-  ],
+  },
   "headers": [
     {
       "source": "/(.*)",
