@@ -1052,7 +1052,7 @@ setPersistence(auth, browserLocalPersistence);
 // ================================================================
 // CONFIGURATION
 // ================================================================
-var ADMIN_URL = 'https://nexgen-39043.web.app/admin';
+var ADMIN_URL = location.origin + '/admin/index.html';
 var ADMIN_EMAIL = 'gagneavecia@gmail.com';
 
 if (typeof APP_CONFIG !== 'undefined') {
@@ -1745,6 +1745,26 @@ async function initActualites() {
 // ================================================================
 // CHARGEMENT COMPLET
 // ================================================================
+// ================================================================
+// ANTI-DÉCONNEXION — indicateur de restauration de session
+// ================================================================
+function showSessionRestore() {
+  if (document.getElementById('arvexaRestore')) return;
+  var el = document.createElement('div');
+  el.id = 'arvexaRestore';
+  el.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);'
+    + 'background:rgba(26,58,42,.92);color:#F5F0E8;font-size:12px;padding:8px 16px;'
+    + 'border-radius:999px;z-index:99999;border:1px solid rgba(184,134,11,.25);'
+    + 'box-shadow:0 6px 18px rgba(0,0,0,.4);font-family:Inter,sans-serif;';
+  el.textContent = '\u27f3 Restauration de votre session\u2026';
+  document.body.appendChild(el);
+}
+function hideSessionRestore() {
+  var el = document.getElementById('arvexaRestore');
+  if (el) el.remove();
+}
+
+
 onAuthStateChanged(auth, async function(user) {
   if (user) {
     currentUser = user;
@@ -1797,32 +1817,32 @@ onAuthStateChanged(auth, async function(user) {
     
     setTimeout(hideLoadingScreen, 2000);
     
-  } else {
-    if (isPageLoading) {
-      console.debug("⏳ Page en chargement, attente avant redirection...");
-      setTimeout(function() {
-        if (!auth.currentUser) {
-          var savedUid = localStorage.getItem('ARVEXA_current_user');
-          if (savedUid) {
-            if (!auth.currentUser) {
-              window.location.href = 'login.html';
-            }
-          } else {
-            window.location.href = 'login.html';
-          }
-        }
-      }, 3000);
+} else {
+    // ANTI-DÉCONNEXION : période de grâce à double vérification.
+    // (ancienne logique : redirection à 2-3 s, trop rapide sur réseau
+    //  lent — cause principale des déconnexions involontaires)
+    const savedUid = localStorage.getItem('ARVEXA_current_user');
+    const goToLogin = () => {
+      localStorage.removeItem('ARVEXA_current_user');
+      window.location.href = 'login.html?reason=session';
+    };
+    if (savedUid && isPageLoading) {
+      showSessionRestore();
+      setTimeout(() => {
+        if (auth.currentUser) { hideSessionRestore(); return; }
+        setTimeout(() => {
+          hideSessionRestore();
+          if (!auth.currentUser) goToLogin();
+        }, 6000);
+      }, 4000);
+    } else if (savedUid) {
+      showSessionRestore();
+      setTimeout(() => {
+        hideSessionRestore();
+        if (!auth.currentUser) goToLogin();
+      }, 1500);
     } else {
-      var savedUid = localStorage.getItem('ARVEXA_current_user');
-      if (savedUid) {
-        setTimeout(function() { 
-          if (!auth.currentUser) { 
-            window.location.href = 'login.html'; 
-          } 
-        }, 2000);
-      } else {
-        window.location.href = 'login.html';
-      }
+      goToLogin();
     }
   }
 });

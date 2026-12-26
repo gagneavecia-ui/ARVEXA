@@ -27,10 +27,13 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
-    // Admin côté serveur : e-mail fondateur avec e-mail VÉRIFIÉ,
-    // ou compte listé dans admins/{uid} (créé manuellement via la console).
+    // Admin côté serveur : claim personnalisé vérifié par Firebase Auth
+    // (défini UNIQUEMENT via le SDK Admin, impossible à falsifier depuis
+    // le client), e-mail fondateur VÉRIFIÉ, ou compte listé dans
+    // admins/{uid} (créé via la console).
     function isAdmin() {
       return isSignedIn() && (
+        request.auth.token.admin == true ||
         (
           request.auth.token.email == 'gagneavecia@gmail.com' &&
           request.auth.token.email_verified == true
@@ -102,7 +105,7 @@ service cloud.firestore {
       //     referralsCount du parrain (aucun impact financier).
       allow update: if isAdmin()
         || (isOwner(userId)
-            && affectedKeys().hasOnly(selfProfileKeys().toSet() | selfPurchaseKeys().toSet())
+            && affectedKeys().hasOnly(selfProfileKeys().concat(selfPurchaseKeys()).toSet())
             && (!affectedKeys().hasAny(['balance'].toSet())
                 || request.resource.data.balance < resource.data.balance)
             && request.resource.data.balance is number

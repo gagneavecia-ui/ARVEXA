@@ -1706,7 +1706,7 @@ function notifyAdminNewUser(nom, prenom, email, pays, howKnown, referralCode, pa
     message = newUserMessages[randomIndex](fullName, email, pays, howKnownLabel);
   }
   
-  message += '\n\n🔗 <a href="https://nexgen-39043.web.app/admin">Voir dans l\'admin</a>';
+  message += '\n\n🔗 <a href="' + location.origin + '/admin/index.html">Voir dans l\'admin</a>';
   
   return sendTelegramMessage(message);
 }
@@ -1829,7 +1829,7 @@ function registerReferral(parrainUid, filleulUid) {
         'Hey, nouveau lien de parrainage activé ! 🔗\n\n' + parrainNom + ' a parrainé quelqu\'un.\n500 FCFA en jeu dès le premier dépôt ! 💪'
       ];
       var randomIdx = Math.floor(Math.random() * messages.length);
-      var msg = messages[randomIdx] + '\n\n🔗 <a href="https://nexgen-39043.web.app/admin">Voir dans l\'admin</a>';
+      var msg = messages[randomIdx] + '\n\n🔗 <a href="' + location.origin + '/admin/index.html">Voir dans l\'admin</a>';
       return sendTelegramMessage(msg).then(function() {
         return true;
       });

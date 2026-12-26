@@ -1095,76 +1095,19 @@ const db = getFirestore(app);
 setPersistence(auth, browserLocalPersistence);
 
 // ================================================================
-// API CONFIGURATION - 3 API
+// API IA — SECURITÉ
 // ================================================================
-const APIS = {
-  mistral: {
-    name: 'Mistral AI',
-    key: '0YyRAeP2p28zy8Bq2PJSWJZWVNevLMka',
-    url: 'https://api.mistral.ai/v1/chat/completions',
-    model: 'mistral-large-latest',
-    icon: '🧠',
-    vision: true
-  },
-  groq: {
-    name: 'Groq',
-    key: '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',
-    url: 'https://api.groq.com/openai/v1/chat/completions',
-    model: 'mixtral-8x7b-32768',
-    icon: '⚡',
-    vision: false
-  },
-  openrouter: {
-    name: 'OpenRouter',
-    key: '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',
-    url: 'https://openrouter.ai/api/v1/chat/completions',
-    model: 'meta-llama/llama-3.1-70b-instruct',
-    icon: '🌐',
-    vision: false
-  }
-};
-
+// AUCUNE clé d'API n'est présente dans le navigateur. L'assistant passe
+// par la fonction serverless /api/chat (Vercel) qui :
+//   - vérifie le jeton Firebase de l'utilisateur connecté,
+//   - détient la clé Groq dans une variable d'environnement Vercel,
+//   - applique le prompt système et les garde-fous côté serveur,
+//   - limite le débit (anti-abus).
 // ================================================================
-// SYSTÈME PROMPT
-// ================================================================
-const SYSTEM_PROMPT = `Tu es ARVEXA Assistant, un agent IA spécialisé de la plateforme ARVEXA.
+const CHAT_API_URL = '/api/chat';
 
-IDENTITÉ:
-- Nom: ARVEXA Assistant
-- Rôle: Guide et conseiller de la plateforme
-- Expertise: Finance, investissement, épargne, parrainage
-- Localisation: Niger
-
-RÈGLES:
-- Ne dis jamais que tu es un autre modèle (Mistral, Groq, etc.)
-- Ne donne jamais de conseils financiers engageants
-- Ne fais jamais de promesses de gains garantis
-- N'utilise JAMAIS de markdown (#, ##, *, -, **)
-- N'utilise JAMAIS de couleurs différentes dans tes réponses
-- Écris en texte blanc uniforme
-- Réponds comme un humain, naturellement
-- Utilise des phrases courtes et claires
-- Structure tes réponses avec des étapes numérotées
-- Sois précis et détaillé
-- Propose toujours une question ouverte à la fin
-
-STYLE D'ÉCRITURE:
-- Écris comme dans une conversation naturelle
-- Pas de hashtags, pas de titres en gras
-- Texte blanc uniforme
-- Structure tes réponses en paragraphes courts
-- Utilise des puces simples (•) si nécessaire
-
-SERVICES ARVEXA (informations à donner aux utilisateurs):
-- RECHARGE: Montant 3 000 à 1 000 000 FCFA, WhatsApp +227 98 06 64 67
-- RETRAIT: Montant 1 000 à 50 000 FCFA, délai 24-48h
-- PARRAINAGE: Bonus 1000 FCFA par filleul après 1er dépôt
-- E-BOOKS: 10 e-books disponibles
-- FORMATIONS: 10 formations (2 gratuites, 8 payantes)
-- DÉFIS: 5 défis par semaine
-- FORUM: Espace d'échange communautaire
-
-Si l'utilisateur envoie une image, analyse-la et donne des conseils pertinents.`;
+// Le prompt système est désormais appliqué côté serveur (/api/chat)
+// pour empêcher toute manipulation depuis le navigateur.
 
 // ================================================================
 // DOM
@@ -1329,217 +1272,57 @@ function compressImage(file) {
 }
 
 // ================================================================
-// APPEL DES 3 API EN PARALLÈLE
-// ================================================================
-async function callAllApis(userMessage, imageBase64) {
-  const promises = [];
-  const results = {};
-
-  const messages = [
-    { role: 'system', content: SYSTEM_PROMPT },
-    ...conversationHistory.map(msg => ({
-      role: msg.sender === 'user' ? 'user' : 'assistant',
-      content: msg.text
-    })),
-    { role: 'user', content: userMessage }
-  ];
-
-  // Mistral
-  promises.push(
-    callMistral(messages, imageBase64)
-      .then(res => { results.mistral = res; return res; })
-      .catch(err => { results.mistral = { error: err.message }; return null; })
-  );
-
-  // Groq
-  promises.push(
-    callGroq(messages)
-      .then(res => { results.groq = res; return res; })
-      .catch(err => { results.groq = { error: err.message }; return null; })
-  );
-
-  // OpenRouter
-  promises.push(
-    callOpenRouter(messages)
-      .then(res => { results.openrouter = res; return res; })
-      .catch(err => { results.openrouter = { error: err.message }; return null; })
-  );
-
-  await Promise.all(promises);
-  return results;
-}
-
-// ================================================================
-// APPEL MISTRAL AI
-// ================================================================
-async function callMistral(messages, imageBase64) {
-  const api = APIS.mistral;
-  
-  let content = [];
-  const lastMessage = messages[messages.length - 1];
-  content.push({ type: 'text', text: lastMessage.content });
-
-  if (imageBase64) {
-    content.push({
-      type: 'image_url',
-      image_url: imageBase64
-    });
-  }
-
-  const body = {
-    model: api.model,
-    messages: [
-      { role: 'system', content: SYSTEM_PROMPT },
-      ...messages.slice(0, -1),
-      { role: 'user', content: content }
-    ],
-    temperature: 0.7,
-    max_tokens: 2000
-  };
-
-  const response = await fetch(api.url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${api.key}`
-    },
-    body: JSON.stringify(body)
-  });
-
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Mistral error: ${response.status} - ${error}`);
-  }
-
-  const data = await response.json();
-  let contentText = data.choices[0]?.message?.content || 'Je n\'ai pas de réponse pour le moment.';
-  return cleanAndFormatResponse(contentText);
-}
-
-// ================================================================
-// APPEL GROQ
-// ================================================================
-async function callGroq(messages) {
-  const api = APIS.groq;
-
-  const body = {
-    model: api.model,
-    messages: [
-      { role: 'system', content: SYSTEM_PROMPT },
-      ...messages
-    ],
-    temperature: 0.7,
-    max_tokens: 2000
-  };
-
-  const response = await fetch(api.url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${api.key}`
-    },
-    body: JSON.stringify(body)
-  });
-
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Groq error: ${response.status} - ${error}`);
-  }
-
-  const data = await response.json();
-  let contentText = data.choices[0]?.message?.content || 'Je n\'ai pas de réponse pour le moment.';
-  return cleanAndFormatResponse(contentText);
-}
-
-// ================================================================
-// APPEL OPENROUTER
-// ================================================================
-async function callOpenRouter(messages) {
-  const api = APIS.openrouter;
-
-  const body = {
-    model: api.model,
-    messages: [
-      { role: 'system', content: SYSTEM_PROMPT },
-      ...messages
-    ],
-    temperature: 0.7,
-    max_tokens: 2000
-  };
-
-  const response = await fetch(api.url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${api.key}`,
-      'HTTP-Referer': window.location.href,
-      'X-Title': 'ARVEXA Assistant'
-    },
-    body: JSON.stringify(body)
-  });
-
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`OpenRouter error: ${response.status} - ${error}`);
-  }
-
-  const data = await response.json();
-  let contentText = data.choices[0]?.message?.content || 'Je n\'ai pas de réponse pour le moment.';
-  return cleanAndFormatResponse(contentText);
-}
-
-// ================================================================
-// SÉLECTIONNER LA MEILLEURE RÉPONSE
-// ================================================================
-function selectBestResponse(results) {
-  const responses = [];
-  
-  for (const [name, result] of Object.entries(results)) {
-    if (result && !result.error) {
-      responses.push({
-        api: name,
-        text: result,
-        length: result.length,
-        wordCount: result.split(' ').length,
-        icon: APIS[name]?.icon || '🤖'
-      });
-    }
-  }
-
-  if (responses.length === 0) {
-    return {
-      text: 'Je n\'ai pas pu obtenir de réponse. Veuillez réessayer.',
-      model: 'Erreur',
-      icon: '❌'
-    };
-  }
-
-  responses.sort((a, b) => b.wordCount - a.wordCount);
-  const best = responses[0];
-
-  return {
-    text: best.text,
-    model: APIS[best.api]?.name || best.api,
-    icon: best.icon
-  };
-}
-
-// ================================================================
-// RÉPONDRE AVEC LES 3 API
+// APPEL DE L'ASSISTANT (via /api/chat — clé Groq côté serveur)
 // ================================================================
 async function getResponse(text, imageBase64) {
   try {
-    const results = await callAllApis(text, imageBase64);
-    const best = selectBestResponse(results);
+    if (!currentUser) {
+      return {
+        text: "Votre session a expiré. Reconnectez-vous pour discuter avec l'assistant.",
+        model: 'Erreur',
+        icon: '🔒'
+      };
+    }
+
+    // Historique formaté (sans les images) — le dernier message utilisateur
+    // est déjà présent dans conversationHistory.
+    const messages = conversationHistory
+      .slice(-30)
+      .map(msg => ({
+        role: msg.sender === 'user' ? 'user' : 'assistant',
+        content: msg.text
+      }))
+      .filter(m => typeof m.content === 'string' && m.content &&
+                   !m.content.startsWith('data:image') && m.content !== '[Image envoyée]');
+
+    if (messages.length === 0) {
+      messages.push({ role: 'user', content: "Analyse cette image et donne-moi des conseils." });
+    }
+
+    const token = await currentUser.getIdToken();
+    const response = await fetch(CHAT_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify({ messages, image: imageBase64 || undefined })
+    });
+
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data || !data.ok) {
+      throw new Error((data && data.error) || ('HTTP ' + response.status));
+    }
+
     return {
-      text: best.text,
-      model: best.model,
-      icon: best.icon
+      text: cleanAndFormatResponse(data.text),
+      model: 'ARVEXA IA',
+      icon: '⚡'
     };
   } catch (error) {
     console.error('Erreur appel API:', error);
     return {
-      text: 'Désolé, je rencontre une difficulté technique. Veuillez réessayer.',
+      text: "Désolé, je rencontre une difficulté technique. Veuillez réessayer dans un instant.",
       model: 'Erreur',
       icon: '❌'
     };
@@ -1981,14 +1764,38 @@ window.addEventListener('pageshow', (event) => {
 });
 
 // ================================================================
-// AUTH
+// AUTH — ANTI-DÉCONNEXION INVOLONTAIRE
+// ================================================================
+// Firebase émet un état null APRÈS avoir tenté de restaurer la session
+// locale (IndexedDB). Sur réseau lent / device lent, la restauration
+// peut dépasser 2 s : l'ancien délai court provoquait des déconnexions
+// fantômes. On attend maintenant une période de grâce généreuse avec
+// double vérification, et on affiche un indicateur discret.
 // ================================================================
 let authChecked = false;
 const sessionUid = sessionStorage.getItem('session_uid');
 
+function showSessionRestore() {
+  if (document.getElementById('arvexaRestore')) return;
+  const el = document.createElement('div');
+  el.id = 'arvexaRestore';
+  el.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);' +
+    'background:rgba(26,58,42,.92);color:#F5F0E8;font-size:12px;padding:8px 16px;' +
+    'border-radius:999px;z-index:99999;border:1px solid rgba(184,134,11,.25);' +
+    'box-shadow:0 6px 18px rgba(0,0,0,.4);font-family:Inter,sans-serif;';
+  el.textContent = '⟳ Restauration de votre session…';
+  document.body.appendChild(el);
+}
+
+function hideSessionRestore() {
+  const el = document.getElementById('arvexaRestore');
+  if (el) el.remove();
+}
+
 onAuthStateChanged(auth, async (user) => {
   if (user) {
     currentUser = user;
+    hideSessionRestore();
     localStorage.setItem('ARVEXA_current_user', user.uid);
 
     try {
@@ -1999,6 +1806,8 @@ onAuthStateChanged(auth, async (user) => {
         localStorage.setItem('ARVEXA_user_data', JSON.stringify(userData));
       }
     } catch (error) {
+      // Une erreur réseau ne doit PAS déconnecter l'utilisateur :
+      // on garde le cache local et on retente plus tard.
       console.error('Erreur récupération utilisateur:', error);
     }
 
@@ -2013,28 +1822,31 @@ onAuthStateChanged(auth, async (user) => {
 
     authChecked = true;
   } else {
-    if (!authChecked) {
-      const savedUid = localStorage.getItem('ARVEXA_current_user');
-      if (savedUid) {
+    const savedUid = localStorage.getItem('ARVEXA_current_user');
+    if (savedUid && !authChecked) {
+      // Période de grâce : 4 s puis 6 s de plus (double vérification)
+      showSessionRestore();
+      setTimeout(() => {
+        if (auth.currentUser) { hideSessionRestore(); return; }
         setTimeout(() => {
+          hideSessionRestore();
           if (!auth.currentUser) {
             localStorage.removeItem('ARVEXA_current_user');
-            window.location.href = 'login.html';
+            window.location.href = 'login.html?reason=session';
           }
-        }, 2000);
-      } else {
-        window.location.href = 'login.html';
-      }
+        }, 6000);
+      }, 4000);
+    } else if (!authChecked) {
+      localStorage.removeItem('ARVEXA_current_user');
+      window.location.href = 'login.html';
     }
   }
 });
 
-console.log('🤖 ARVEXA Assistant - Version Multimodal (v4.0)');
-console.log('✅ 3 API en parallèle (Mistral, Groq, OpenRouter)');
-console.log('✅ Sélection automatique de la meilleure réponse');
-console.log('✅ Envoi d\'images avec analyse IA');
-console.log('✅ Nettoyage automatique des réponses');
-console.log('✅ Swipe pour ouvrir/fermer le menu');
+console.log('🤖 ARVEXA Assistant — v5.0 (API sécurisée via /api/chat)');
+console.log('✅ Clé IA jamais exposée côté navigateur (Vercel)');
+console.log('✅ Analyse d\'images avec l\'IA');
+console.log('✅ Protection anti-déconnexion involontaire');
 console.log('✅ Modale de déconnexion');
 </script>
 </body>

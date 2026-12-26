@@ -1612,6 +1612,34 @@
       return;
     }
 
+    // ================================================================
+    // PROTECTION SERVEUR RÉELLE : jeton vérifié par /api/admin/verify
+    // (signature + révocation + claim admin côté serveur). La comparaison
+    // d'e-mail en JavaScript seule n'est PAS une sécurité.
+    // ================================================================
+    try {
+      const idToken = await user.getIdToken(true);
+      const resp = await fetch('/api/admin/verify', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + idToken }
+      });
+      if (!resp.ok) {
+        throw new Error('verif-' + resp.status);
+      }
+    } catch (e) {
+      alert('⛔ Accès refusé par le serveur (vérification des droits admin).');
+      await signOut(auth);
+      window.location.href = '../index.html';
+      return;
+    }
+    if (!(await verifyAdminAccount(user))) {
+      alert('⛔ Accès non autorisé (liste admin).');
+      await signOut(auth);
+      window.location.href = '../index.html';
+      return;
+    }
+    console.log('✅ Droits admin vérifiés côté serveur');
+
   // ================================================================
   // SÉCURITÉ — Échappement HTML (anti-XSS)
   // ================================================================

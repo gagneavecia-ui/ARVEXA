@@ -1657,31 +1657,51 @@
       }
       
       await runTransaction(db, async (transaction) => {
-        transaction.update(depRef, { 
+        // ============================================================
+        // 🛡️ TRANSACTION ATOMIQUE : toutes les lectures se font DANS la
+        // transaction (transaction.get). Deux validations concurrentes
+        // ne peuvent plus écraser le solde (lost update) et un dépôt
+        // déjà validé ne peut plus être crédité deux fois.
+        // ============================================================
+        const depTx = await transaction.get(depRef);
+        if (!depTx.exists()) throw new Error('Le dépôt n\'existe plus');
+        const depNow = depTx.data() || {};
+        if (depNow.statut === 'validé' || depNow.statut === 'valide') {
+          throw new Error('Ce dépôt a déjà été validé');
+        }
+
+        const userTx = await transaction.get(userRef);
+        if (!userTx.exists()) throw new Error('L\'utilisateur n\'existe plus');
+        const u = userTx.data() || {};
+        const newBalance = (u.balance || 0) + montant;
+
+        transaction.update(depRef, {
           statut: 'validé',
           validatedAt: new Date().toISOString(),
           validatedBy: auth.currentUser?.uid || 'admin'
         });
-        
+
         transaction.update(userRef, {
           balance: newBalance,
-          realBalance: (userData.realBalance || 0) + montant,
-          totalDeposits: (userData.totalDeposits || 0) + montant,
+          realBalance: (u.realBalance || 0) + montant,
+          totalDeposits: (u.totalDeposits || 0) + montant,
           lastDeposit: new Date().toISOString(),
           hasDeposited: true,
           isUnlocked: true,
-          ...(parrainRef ? {
+          ...((u.referredBy && u.referralBonusReceived !== true && montant >= 3000) ? {
             referralBonusReceived: true,
             referralBonusAmount: 1000,
             referralBonusDate: new Date().toISOString()
           } : {})
         });
 
-        if (parrainRef && parrainData) {
+        if (parrainRef) {
+          const parrainTx = await transaction.get(parrainRef);
+          const p = parrainTx.exists() ? (parrainTx.data() || {}) : {};
           transaction.update(parrainRef, {
-            balance: (parrainData.balance || 0) + 1000,
-            referralEarnings: (parrainData.referralEarnings || 0) + 1000,
-            referralsCount: (parrainData.referralsCount || 0) + 1,
+            balance: (p.balance || 0) + 1000,
+            referralEarnings: (p.referralEarnings || 0) + 1000,
+            referralsCount: (p.referralsCount || 0) + 1,
             lastReferralDate: new Date().toISOString()
           });
         }
@@ -1706,6 +1726,36 @@
     }
   }
   
+  // ================================================================
+  // REJET D'UN DÉPÔT (fonction manquante — le bouton « Rejeter »
+  // provoquait une ReferenceError)
+  // ================================================================
+  async function handleRejectDeposit(id) {
+    if (!confirm('❌ Rejeter ce dépôt ? L\'utilisateur ne sera pas crédité.')) return;
+    try {
+      const depRef = doc(db, 'depots', id);
+      const depSnap = await getDoc(depRef);
+      if (!depSnap.exists()) {
+        showToast('❌ Dépôt introuvable', 'error');
+        return;
+      }
+      const dep = depSnap.data() || {};
+      if (dep.statut === 'validé' || dep.statut === 'valide') {
+        showToast('⚠️ Impossible de rejeter un dépôt déjà validé', 'error');
+        return;
+      }
+      await updateDoc(depRef, {
+        statut: 'rejete',
+        rejectedAt: new Date().toISOString(),
+        rejectedBy: auth.currentUser?.uid || 'admin'
+      });
+      showToast('🚫 Dépôt rejeté', 'warning');
+    } catch (error) {
+      console.error('❌ Erreur rejet dépôt:', error);
+      showToast('❌ Erreur: ' + (error.message || 'Impossible de rejeter'), 'error');
+    }
+  }
+
    // ================================================================
   // RENDER DÉPÔTS EN ATTENTE
   // ================================================================
@@ -2055,6 +2105,35 @@
       window.location.href = '../index.html';
       return;
     }
+
+    // ================================================================
+    // PROTECTION SERVEUR RÉELLE : le jeton Firebase est vérifié par la
+    // fonction /api/admin/verify (signature + révocation + claim admin).
+    // La comparaison d'e-mail en JavaScript n'est PAS une sécurité.
+    // En cas d'échec : déconnexion immédiate.
+    // ================================================================
+    try {
+      const idToken = await user.getIdToken(true);
+      const resp = await fetch('/api/admin/verify', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + idToken }
+      });
+      if (!resp.ok) {
+        throw new Error('verif-' + resp.status);
+      }
+    } catch (e) {
+      alert('⛔ Accès refusé par le serveur (vérification des droits admin).');
+      await signOut(auth);
+      window.location.href = '../index.html';
+      return;
+    }
+    if (!(await verifyAdminAccount(user))) {
+      alert('⛔ Accès non autorisé (liste admin).');
+      await signOut(auth);
+      window.location.href = '../index.html';
+      return;
+    }
+    console.log('✅ Droits admin vérifiés côté serveur');
 
   // ================================================================
   // SÉCURITÉ — Échappement HTML (anti-XSS)

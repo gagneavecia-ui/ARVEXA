@@ -1,0 +1,12 @@
+{
+  "name": "arvexa-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fonctions serverless ARVEXA (Vercel) : chat IA Groq, verification admin, paiement automatique, notifications",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.6.0"
+  }
+}

@@ -946,7 +946,7 @@ function notifyAdminWithdrawal(userName, userId, amount, withdrawalId) {
                 '💵 ' + formatCurrency(amount) + '\n' +
                 '🆔 ' + escapeHtml(userId) + '\n' +
                 '🕐 ' + new Date().toLocaleString('fr-FR') + '\n\n' +
-                '📲 Valider: <a href="https://nexgen-39043.web.app/admin">Voir dans l\'admin</a>';
+                '📲 Valider: <a href="' + location.origin + '/admin/index.html">Voir dans l\'admin</a>';
   
   sendTelegramMessage(message);
 
@@ -979,7 +979,7 @@ async function notifyWithdrawalValidated(userId, userName, amount, withdrawalId)
                     '👤 ' + userName + '\n' +
                     '💵 ' + formatCurrency(amount) + '\n' +
                     '🕐 ' + new Date().toLocaleString('fr-FR') + '\n\n' +
-                    '🔗 <a href="https://nexgen-39043.web.app/admin">Gérer les retraits</a>';
+                    '🔗 <a href="' + location.origin + '/admin/index.html">Gérer les retraits</a>';
   
   await sendTelegramMessage(fullMessage);
 }
@@ -1244,7 +1244,7 @@ function updateWhatsAppLink(amount) {
                 'Telephone: ' + indicatif + ' ' + cleanPhone + '\n' +
                 'Montant: ' + formatCurrency(amountValue) + '\n' +
                 'Date: ' + new Date().toLocaleDateString('fr-FR') + '\n\n' +
-                'Valider: https://nexgen-39043.web.app/admin/index.html';
+                'Valider: ' + location.origin + '/admin/index.html';
   
   whatsappBtn.href = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(message);
 }
@@ -1315,7 +1315,7 @@ whatsappBtn.addEventListener('click', function(event) {
                   'Telephone: ' + (indicatif || '+227') + ' ' + cleanPhone + '\n' +
                   'Montant: ' + formatCurrency(amount) + '\n' +
                   'Date: ' + new Date().toLocaleDateString('fr-FR') + '\n\n' +
-                  'Valider: https://nexgen-39043.web.app/admin/index.html';
+                  'Valider: ' + location.origin + '/admin/index.html';
     
     var waUrl = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(message);
     window.open(waUrl, '_blank', 'noopener,noreferrer');
@@ -1417,6 +1417,26 @@ if (enableNotifBtn) {
 // ================================================================
 var authChecked = false;
 
+// ================================================================
+// ANTI-DÉCONNEXION — indicateur de restauration de session
+// ================================================================
+function showSessionRestore() {
+  if (document.getElementById('arvexaRestore')) return;
+  var el = document.createElement('div');
+  el.id = 'arvexaRestore';
+  el.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);'
+    + 'background:rgba(26,58,42,.92);color:#F5F0E8;font-size:12px;padding:8px 16px;'
+    + 'border-radius:999px;z-index:99999;border:1px solid rgba(184,134,11,.25);'
+    + 'box-shadow:0 6px 18px rgba(0,0,0,.4);font-family:Inter,sans-serif;';
+  el.textContent = '\u27f3 Restauration de votre session\u2026';
+  document.body.appendChild(el);
+}
+function hideSessionRestore() {
+  var el = document.getElementById('arvexaRestore');
+  if (el) el.remove();
+}
+
+
 onAuthStateChanged(auth, function(user) {
   if (user) {
     currentAuthUser = user;
@@ -1436,15 +1456,28 @@ onAuthStateChanged(auth, function(user) {
     loadUserData(user.uid);
     setupFCMNotifications();
     authChecked = true;
-  } else {
-    var savedUid = localStorage.getItem('ARVEXA_current_user');
+} else {
+    // ANTI-DÉCONNEXION : ne jamais rediriger trop tôt.
+    // Firebase émet null APRÈS tentative de restauration de la session
+    // locale (IndexedDB). Sur réseau/appareil lent cette restauration
+    // peut dépasser 2 s : l'ancien délai court provoquait des sessions
+    // coupées à tort. Grâce étendue + double vérification ci-dessous.
+    const savedUid = localStorage.getItem('ARVEXA_current_user');
+    const goToLogin = () => {
+      localStorage.removeItem('ARVEXA_current_user');
+      window.location.href = 'login.html?reason=session';
+    };
     if (savedUid && !authChecked) {
+      showSessionRestore();
       setTimeout(function() {
-        if (!auth.currentUser) {
-          window.location.href = 'login.html';
-        }
-      }, 2000);
+        if (auth.currentUser) { hideSessionRestore(); return; }
+        setTimeout(function() {
+          hideSessionRestore();
+          if (!auth.currentUser) goToLogin();
+        }, 6000);
+      }, 4000);
     } else if (!authChecked) {
+      localStorage.removeItem('ARVEXA_current_user');
       window.location.href = 'login.html';
     }
     authChecked = true;

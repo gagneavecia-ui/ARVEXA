@@ -5,7 +5,7 @@
 var APP_CONFIG = {
 
   // 🔗 Lien vers l'admin
-  ADMIN_URL: 'https://nexgen-39043.web.app/admin',
+  ADMIN_URL: (typeof location !== 'undefined' ? location.origin + '/admin/index.html' : '/admin/index.html'),
 
   // 📱 Contact WhatsApp
   CONTACT_WHATSAPP: '22798064667',

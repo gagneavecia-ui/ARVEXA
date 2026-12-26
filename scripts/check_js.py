@@ -3,7 +3,7 @@
 la syntaxe avec node --check."""
 import re, subprocess, pathlib, tempfile, os, sys
 
-ROOT = pathlib.Path('/home/z/my-project/ARVEXA')
+ROOT = pathlib.Path('/home/z/my-project/arvexa')
 files = sorted(ROOT.glob('*.html')) + sorted((ROOT / 'admin').glob('*.html'))
 
 fails = []
@@ -24,7 +24,7 @@ for p in files:
         os.unlink(tmp)
 
 # Fichiers JS autonomes
-for js in ['sw.js', 'notifications.js', 'firebase-config.js', 'firebase-messaging-sw.js', 'config.js', 'api/notify.js']:
+for js in ['sw.js', 'notifications.js', 'firebase-config.js', 'firebase-messaging-sw.js', 'config.js', 'api/notify.js', 'api/chat.js', 'api/_admin.js', 'api/admin/verify.js', 'api/payments/initiate.js', 'api/payments/webhook.js', 'api/payments/verify.js']:
     r = subprocess.run(['node', '--check', str(ROOT / js)], capture_output=True, text=True)
     checked += 1
     if r.returncode != 0:

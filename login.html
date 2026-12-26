@@ -808,6 +808,23 @@ function showToast(message, type) {
 }
 
 // ================================================================
+// MOTIF DE REDIRECTION (?reason=session)
+// Informe clairement l'utilisateur au lieu d'une déconnexion silencieuse.
+// ================================================================
+(function handleLoginReason() {
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var reason = params.get('reason');
+    if (reason === 'session') {
+      setTimeout(function() {
+        showToast('⏳ Votre session a expiré. Reconnectez-vous.', 'warning');
+      }, 300);
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  } catch (e) {}
+})();
+
+// ================================================================
 // MESSAGE
 // ================================================================
 function showMessage(text, type) {
@@ -890,7 +907,7 @@ loginForm.addEventListener('submit', function(e) {
               '👑 <b>YO BOSS ! Connecté à ARVEXA</b>\n\n' +
               '📱 Connexion admin réussie\n' +
               '🕐 ' + new Date().toLocaleString('fr-FR') + '\n\n' +
-              '🔗 <a href="https://nexgen-39043.web.app/admin">Dashboard admin</a>'
+              '🔗 <a href="' + location.origin + '/admin/index.html">Dashboard admin</a>'
             );
           }
           return updateDoc(userRef, { lastLogin: new Date().toISOString() });
@@ -944,7 +961,7 @@ googleBtn.addEventListener('click', function() {
               '👑 <b>YO BOSS ! Connecté à ARVEXA (Google)</b>\n\n' +
               '📱 Connexion admin réussie via Google\n' +
               '🕐 ' + new Date().toLocaleString('fr-FR') + '\n\n' +
-              '🔗 <a href="https://nexgen-39043.web.app/admin">Dashboard admin</a>'
+              '🔗 <a href="' + location.origin + '/admin/index.html">Dashboard admin</a>'
             );
           }
           return updateDoc(userRef, { lastLogin: new Date().toISOString() });

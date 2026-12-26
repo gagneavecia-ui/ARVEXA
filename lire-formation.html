@@ -545,20 +545,53 @@ async function loadFormation(id) {
 // ================================================================
 const formationId = getFormationId();
 
+// ================================================================
+// ANTI-DÉCONNEXION — indicateur de restauration de session
+// ================================================================
+function showSessionRestore() {
+  if (document.getElementById('arvexaRestore')) return;
+  var el = document.createElement('div');
+  el.id = 'arvexaRestore';
+  el.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);'
+    + 'background:rgba(26,58,42,.92);color:#F5F0E8;font-size:12px;padding:8px 16px;'
+    + 'border-radius:999px;z-index:99999;border:1px solid rgba(184,134,11,.25);'
+    + 'box-shadow:0 6px 18px rgba(0,0,0,.4);font-family:Inter,sans-serif;';
+  el.textContent = '\u27f3 Restauration de votre session\u2026';
+  document.body.appendChild(el);
+}
+function hideSessionRestore() {
+  var el = document.getElementById('arvexaRestore');
+  if (el) el.remove();
+}
+
+
 onAuthStateChanged(auth, (user) => {
   if (user) {
     localStorage.setItem('ARVEXA_current_user', user.uid);
     loadFormation(formationId);
-  } else {
+} else {
+    // ANTI-DÉCONNEXION : ne jamais rediriger trop tôt.
+    // Firebase émet null APRÈS tentative de restauration de la session
+    // locale (IndexedDB). Sur réseau/appareil lent cette restauration
+    // peut dépasser 2 s : l'ancien délai court provoquait des sessions
+    // coupées à tort. Grâce étendue + double vérification ci-dessous.
     const savedUid = localStorage.getItem('ARVEXA_current_user');
+    const goToLogin = () => {
+      localStorage.removeItem('ARVEXA_current_user');
+      window.location.href = 'login.html?reason=session';
+    };
     if (savedUid) {
-      setTimeout(() => {
-        if (!auth.currentUser) {
-          loadFormation(formationId);
-        }
-      }, 1000);
+      showSessionRestore();
+      setTimeout(function() {
+        if (auth.currentUser) { hideSessionRestore(); return; }
+        setTimeout(function() {
+          hideSessionRestore();
+          if (!auth.currentUser) goToLogin();
+        }, 6000);
+      }, 4000);
     } else {
-      loadFormation(formationId);
+      localStorage.removeItem('ARVEXA_current_user');
+      window.location.href = 'login.html';
     }
   }
 });
