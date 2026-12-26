@@ -22,7 +22,14 @@ const {
 } = require('./_admin.js');
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const DEFAULT_MODEL = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+// Chaîne de repli : si le modèle principal n'existe plus ou devient
+// inaccessible, on essaie automatiquement les suivants (Groq retire
+// régulièrement d'anciens modèles — le chatbot ne doit jamais tomber).
+const MODEL_CHAIN = [
+  process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
+  'openai/gpt-oss-20b',
+  'qwen/qwen3.8-27b'
+].filter(Boolean);
 const VISION_MODEL = process.env.GROQ_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct';
 const TIMEOUT_MS = 30000;
 
