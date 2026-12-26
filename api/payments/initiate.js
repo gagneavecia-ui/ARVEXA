@@ -98,16 +98,6 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 401, { ok: false, error: 'Session invalide ou expirée' });
   }
 
-  const apiKey = process.env.CINETPAY_API_KEY;
-  const siteId = process.env.CINETPAY_SITE_ID;
-  if (!apiKey || !siteId) {
-    console.error('[api/payments/initiate] CINETPAY_API_KEY / CINETPAY_SITE_ID manquants');
-    return sendJson(res, 503, {
-      ok: false,
-      error: "Le paiement automatique n'est pas encore activé. Contactez le support."
-    });
-  }
-
   let body;
   try {
     body = await readJsonBody(req, 64 * 1024);
@@ -115,6 +105,8 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 400, { ok: false, error: 'Requête invalide' });
   }
 
+  // Validation du montant AVANT la vérification du fournisseur de
+  // paiement (messages d'erreur plus précis pour l'utilisateur).
   const montant = body.montant;
   if (!Number.isInteger(montant) || montant < MIN_DEPOSIT || montant > MAX_DEPOSIT) {
     return sendJson(res, 400, {
@@ -124,6 +116,16 @@ module.exports = async function handler(req, res) {
   }
   if (montant % 5 !== 0) {
     return sendJson(res, 400, { ok: false, error: 'Le montant doit être un multiple de 5 FCFA' });
+  }
+
+  const apiKey = process.env.CINETPAY_API_KEY;
+  const siteId = process.env.CINETPAY_SITE_ID;
+  if (!apiKey || !siteId) {
+    console.error('[api/payments/initiate] CINETPAY_API_KEY / CINETPAY_SITE_ID manquants');
+    return sendJson(res, 503, {
+      ok: false,
+      error: "Le paiement automatique n'est pas encore activé. Contactez le support."
+    });
   }
 
   const db = getAdmin().firestore();

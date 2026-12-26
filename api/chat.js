@@ -186,6 +186,17 @@ module.exports = async function handler(req, res) {
     if (!resp.ok) {
       const detail = (await resp.text()).slice(0, 500);
       console.error('[api/chat] Erreur Groq', resp.status, detail.replace(/\\n/g, ' '));
+      if (resp.status === 401 || resp.status === 403) {
+        // Clé IA invalide, révoquée ou interdite — message actionnable
+        // pour l'administrateur (sans jamais exposer la clé).
+        return sendJson(res, 503, {
+          ok: false,
+          error: "L'assistant IA est indisponible (clé API à renouveler). Contactez le support."
+        });
+      }
+      if (resp.status === 429) {
+        return sendJson(res, 429, { ok: false, error: "L'assistant est très sollicité, réessayez dans un instant." });
+      }
       if (model !== DEFAULT_MODEL) {
         // Le modèle de vision peut être indisponible : nouvelle tentative en texte
         payload.model = DEFAULT_MODEL;
