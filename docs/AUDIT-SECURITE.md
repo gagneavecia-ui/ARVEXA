@@ -1,7 +1,7 @@
 # ARVEXA — Rapport d'audit et de correction
 
 **Date** : 27 décembre 2026 · **Périmètre** : dépôt GitHub `gagneavecia-ui/ARVEXA`
-et application `https://arvexa-finance.vetcel.app/` · **Type** : audit puis
+et application `https://arvexa-money.vercel.app/ (le domaine mentionné arvexa-finance.vetcel.app ne résout pas)` · **Type** : audit puis
 correction complète autorisée par le fondateur.
 
 ---
