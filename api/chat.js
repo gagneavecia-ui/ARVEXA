@@ -151,7 +151,7 @@ module.exports = async function handler(req, res) {
   }
 
   // Image (analyse multimodale) : uniquement sur le dernier message utilisateur
-  let model = DEFAULT_MODEL;
+  let wantsVision = false;
   let image = body.image;
   if (image && typeof image === 'string') {
     if (image.length > MAX_IMAGE_LEN || !image.startsWith('data:image/')) {
@@ -165,12 +165,15 @@ module.exports = async function handler(req, res) {
         { type: 'text', text: lastUser.content },
         { type: 'image_url', image_url: { url: image } }
       ];
-      model = VISION_MODEL;
+      wantsVision = true;
     }
   }
 
+  // Modèles à essayer dans l'ordre (vision d'abord si image demandée)
+  const chain = wantsVision ? [VISION_MODEL, ...MODEL_CHAIN] : MODEL_CHAIN;
+
   const payload = {
-    model,
+    model: chain[0],
     messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...history],
     temperature: 0.7,
     max_tokens: 1500
@@ -179,69 +182,70 @@ module.exports = async function handler(req, res) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
-  try {
-    const resp = await fetch(GROQ_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal
-    });
+  let lastError = '';
+  let lastStatus = 0;
 
-    if (!resp.ok) {
+  try {
+    for (const model of chain) {
+      payload.model = model;
+      // Les modèles texte ne comprennent pas les contenus image : si on
+      // retombe sur un modèle texte après un échec de vision, on ne garde
+      // que la partie texte.
+      payload.messages = payload.messages.map((m) =>
+        Array.isArray(m.content) ? { ...m, content: m.content[0].text } : m
+      );
+
+      const resp = await fetch(GROQ_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+
+      if (resp.ok) {
+        const data = await resp.json();
+        const text = data.choices?.[0]?.message?.content || '';
+        if (text) {
+          return sendJson(res, 200, { ok: true, text });
+        }
+        lastStatus = resp.status;
+        lastError = 'réponse vide';
+        continue;
+      }
+
       const detail = (await resp.text()).slice(0, 500);
-      console.error('[api/chat] Erreur Groq', resp.status, detail.replace(/\\n/g, ' '));
+      console.error('[api/chat] Erreur Groq', resp.status, 'model=' + model, detail.replace(/[\r\n]+/g, ' '));
+      lastStatus = resp.status;
+      try {
+        const errJson = JSON.parse(detail);
+        lastError = String((errJson.error && errJson.error.message) || '').slice(0, 140);
+      } catch (e) {
+        lastError = '';
+      }
+
+      // Clé invalide/révoquée : inutile d'essayer les autres modèles
       if (resp.status === 401 || resp.status === 403) {
-        // Clé IA invalide, révoquée ou interdite — message actionnable
-        // pour l'administrateur (sans jamais exposer la clé).
         return sendJson(res, 503, {
           ok: false,
           error: "L'assistant IA est indisponible (clé API à renouveler). Contactez le support."
         });
       }
+      // Limite de débit globale Groq : les autres modèles partageraient
+      // la même limite, on s'arrête.
       if (resp.status === 429) {
         return sendJson(res, 429, { ok: false, error: "L'assistant est très sollicité, réessayez dans un instant." });
       }
-      if (model !== DEFAULT_MODEL) {
-        // Le modèle de vision peut être indisponible : nouvelle tentative en texte
-        payload.model = DEFAULT_MODEL;
-        payload.messages = payload.messages.map((m) =>
-          Array.isArray(m.content) ? { ...m, content: m.content[0].text } : m
-        );
-        const retry = await fetch(GROQ_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-          body: JSON.stringify(payload),
-          signal: controller.signal
-        });
-        if (!retry.ok) {
-          return sendJson(res, 502, { ok: false, error: `Assistant indisponible (Groq HTTP ${retry.status})` });
-        }
-        const retryData = await retry.json();
-        const text2 = retryData.choices?.[0]?.message?.content || '';
-        return sendJson(res, 200, { ok: true, text: text2 });
-      }
-      // Erreur Groq non gérée : on inclut le code HTTP (jamais la clé ni
-      // le corps complet) pour un diagnostic rapide côté admin.
-      let brief = '';
-      try {
-        const errJson = JSON.parse(detail);
-        brief = String(errJson.error && errJson.error.message || '').slice(0, 120);
-      } catch (e) { brief = ''; }
-      return sendJson(res, 502, {
-        ok: false,
-        error: `Assistant indisponible (Groq HTTP ${resp.status}${brief ? ' — ' + brief : ''})`
-      });
+      // 404 (modèle indisponible) / 4xx-5xx temporaires : modèle suivant
     }
 
-    const data = await resp.json();
-    const text = data.choices?.[0]?.message?.content || '';
-    if (!text) {
-      return sendJson(res, 502, { ok: false, error: 'Réponse vide de l’assistant' });
-    }
-    return sendJson(res, 200, { ok: true, text });
+    const brief = lastError ? ' — ' + lastError : '';
+    return sendJson(res, 502, {
+      ok: false,
+      error: `Assistant indisponible (Groq HTTP ${lastStatus}${brief})`
+    });
   } catch (err) {
     const aborted = err && err.name === 'AbortError';
     console.error('[api/chat] Erreur:', aborted ? 'timeout' : err && err.message);
