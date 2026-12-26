@@ -210,13 +210,23 @@ module.exports = async function handler(req, res) {
           signal: controller.signal
         });
         if (!retry.ok) {
-          return sendJson(res, 502, { ok: false, error: "L'assistant est surchargé, réessayez" });
+          return sendJson(res, 502, { ok: false, error: `Assistant indisponible (Groq HTTP ${retry.status})` });
         }
         const retryData = await retry.json();
         const text2 = retryData.choices?.[0]?.message?.content || '';
         return sendJson(res, 200, { ok: true, text: text2 });
       }
-      return sendJson(res, 502, { ok: false, error: "L'assistant est surchargé, réessayez" });
+      // Erreur Groq non gérée : on inclut le code HTTP (jamais la clé ni
+      // le corps complet) pour un diagnostic rapide côté admin.
+      let brief = '';
+      try {
+        const errJson = JSON.parse(detail);
+        brief = String(errJson.error && errJson.error.message || '').slice(0, 120);
+      } catch (e) { brief = ''; }
+      return sendJson(res, 502, {
+        ok: false,
+        error: `Assistant indisponible (Groq HTTP ${resp.status}${brief ? ' — ' + brief : ''})`
+      });
     }
 
     const data = await resp.json();
