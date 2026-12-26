@@ -1,0 +1,19 @@
+# Secrets et environnement — JAMAIS commités
+.env
+.env.local
+.env.*.local
+firebase-adminsdk-*.json
+service-account*.json
+*-firebase-adminsdk*.json
+credentials.json
+secret*.json
+
+# Vercel
+.vercel
+
+# Dépendances et artefacts
+node_modules/
+__pycache__/
+*.log
+.DS_Store
+Thumbs.db

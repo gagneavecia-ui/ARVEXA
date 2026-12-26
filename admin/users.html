@@ -1041,13 +1041,13 @@
       <a href="users.html" class="menu-link active">
         <i class="fas fa-users"></i> Utilisateurs
       </a>
-      <a href="depots.html" class="menu-link">
+      <a href="index.html" class="menu-link">
         <i class="fas fa-arrow-down"></i> Dépôts
       </a>
-      <a href="investissements.html" class="menu-link">
+      <a href="../epargne.html" class="menu-link">
         <i class="fas fa-chart-line"></i> Investissements
       </a>
-      <a href="vendre.html" class="menu-link">
+      <a href="../vendre.html" class="menu-link">
         <i class="fas fa-store"></i> Vendre
       </a>
     </nav>
@@ -1252,16 +1252,16 @@
 
       <div class="modal-field">
         <span class="field-label">👤 Nom complet</span>
-        <span class="field-value">${user.fullName || user.prenom + ' ' + user.nom || 'Inconnu'}</span>
+        <span class="field-value">${escapeHtml(user.fullName || user.prenom + ' ' + user.nom || 'Inconnu')}</span>
       </div>
       <div class="modal-field">
         <span class="field-label">📧 Email</span>
-        <span class="field-value">${user.email || 'Non renseigné'}</span>
+        <span class="field-value">${escapeHtml(user.email || 'Non renseigné')}</span>
       </div>
       <div class="modal-field">
         <span class="field-label">🆔 ID utilisateur</span>
         <span class="field-value" style="font-family:monospace;font-size:13px;color:var(--accent);">
-          ${user.uid || user.id || 'ID inconnu'}
+          ${escapeHtml(user.uid || user.id || 'ID inconnu')}
         </span>
       </div>
       <div class="modal-field">
@@ -1422,14 +1422,14 @@
         const investCount = user.investments ? user.investments.filter(i => i.status === 'active').length : 0;
 
         return `
-          <div class="user-card" data-user='${JSON.stringify(user)}'>
+          <div class="user-card" data-user='${escapeAttr(JSON.stringify(user))}'>
             <div class="user-info">
               <div class="user-name">
                 <i class="fas fa-user-circle"></i>
-                ${user.fullName || user.prenom + ' ' + user.nom || 'Inconnu'}
+                ${escapeHtml(user.fullName || user.prenom + ' ' + user.nom || 'Inconnu')}
               </div>
-              <div class="user-email">${user.email || 'Email non renseigné'}</div>
-              <div class="user-id">🆔 ${user.uid || user.id || 'ID inconnu'}</div>
+              <div class="user-email">${escapeHtml(user.email || 'Email non renseigné')}</div>
+              <div class="user-id">🆔 ${escapeHtml(user.uid || user.id || 'ID inconnu')}</div>
             </div>
             <div class="user-stats">
               <div class="stat">
@@ -1611,6 +1611,41 @@
       window.location.href = '../index.html';
       return;
     }
+
+  // ================================================================
+  // SÉCURITÉ — Échappement HTML (anti-XSS)
+  // ================================================================
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function escapeAttr(str) {
+    return escapeHtml(str);
+  }
+
+  // ================================================================
+  // SÉCURITÉ — Vérification admin côté serveur
+  // Une simple vérification d'e-mail en JS n'est pas suffisante :
+  //  1. l'e-mail doit être VÉRIFIÉ dans Firebase Auth ;
+  //  2. la lecture de admins/{uid} doit être permise par les règles
+  //     Firestore (un non-admin reçoit permission-denied) ;
+  //  3. les données sensibles restent protégées par les règles même
+  //     si cette page était contournée.
+  // ================================================================
+
+  async function verifyAdminAccount(user) {
+    if (!user || user.email !== ADMIN_EMAIL || user.emailVerified !== true) return false;
+    try {
+      await getDoc(doc(db, 'admins', user.uid));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
 
     document.getElementById('menuUsername').textContent = user.email.split('@')[0] || 'Admin';
     document.getElementById('menuUseremail').textContent = user.email;

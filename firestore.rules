@@ -1,0 +1,317 @@
+rules_version = '2';
+
+// ================================================================
+// ARVEXA — RÈGLES FIRESTORE (SÉCURITÉ SERVEUR)
+// ================================================================
+// Principes :
+//   1. Deny-by-default : tout ce qui n'est pas explicitement autorisé est refusé.
+//   2. Le solde (balance) et les champs financiers ne sont JAMAIS modifiables
+//      directement par le client. Un client ne peut que DIMINUER son propre
+//      solde (achat) ; toute augmentation passe par le compte admin.
+//   3. Admin = e-mail fondateur VÉRIFIÉ côté Firebase Auth (claim serveur
+//      request.auth.token) OU document admins/{uid} créé via la console.
+//      Une vérification d'e-mail en JavaScript seule n'est PAS une sécurité.
+//   4. Chaque utilisateur ne lit/écrit que ses propres documents financiers.
+// ================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------- FONCTIONS UTILITAIRES ----------------------
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Admin côté serveur : e-mail fondateur avec e-mail VÉRIFIÉ,
+    // ou compte listé dans admins/{uid} (créé manuellement via la console).
+    function isAdmin() {
+      return isSignedIn() && (
+        (
+          request.auth.token.email == 'gagneavecia@gmail.com' &&
+          request.auth.token.email_verified == true
+        ) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function affectedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // Champs de profil que l'utilisateur peut librement modifier
+    function selfProfileKeys() {
+      return [
+        'nom', 'prenom', 'fullName', 'phone', 'indicatif', 'pays',
+        'avatarBase64', 'fcmToken', 'notificationsEnabled', 'lastNotifUpdate',
+        'lastLogin', 'online', 'lastSeen', 'howKnown',
+        'id', 'customerId', '_updatedAt'
+      ];
+    }
+
+    // Champs d'achat : un utilisateur peut acheter (débit de son solde)
+    function selfPurchaseKeys() {
+      return ['achats', 'totalAchats', 'balance'];
+    }
+
+    // ---------------------- USERS ----------------------
+
+    match /users/{userId} {
+
+      // Création : uniquement son propre document, compte à zéro,
+      // rôle utilisateur, e-mail correspondant au compte Auth.
+      // Les champs absents (connexion Google/phone via index.html) sont
+      // tolérés mais doivent être à leur valeur neutre s'ils existent.
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.balance == 0
+        && (request.resource.data.email == request.auth.token.email
+            || (request.auth.token.email == null && request.resource.data.email == ''))
+        && (!('realBalance' in request.resource.data) || request.resource.data.realBalance == 0)
+        && (!('totalDepots' in request.resource.data) || request.resource.data.totalDepots == 0)
+        && (!('totalRetraits' in request.resource.data) || request.resource.data.totalRetraits == 0)
+        && (!('totalAchats' in request.resource.data) || request.resource.data.totalAchats == 0)
+        && (!('totalVentes' in request.resource.data) || request.resource.data.totalVentes == 0)
+        && (!('totalRevenus' in request.resource.data) || request.resource.data.totalRevenus == 0)
+        && (!('gainsTotal' in request.resource.data) || request.resource.data.gainsTotal == 0)
+        && (!('totalDefisGagnes' in request.resource.data) || request.resource.data.totalDefisGagnes == 0)
+        && (!('referralEarnings' in request.resource.data) || request.resource.data.referralEarnings == 0)
+        && (!('referralsCount' in request.resource.data) || request.resource.data.referralsCount == 0)
+        && (!('hasDeposited' in request.resource.data) || request.resource.data.hasDeposited == false)
+        && (!('isUnlocked' in request.resource.data) || request.resource.data.isUnlocked == false)
+        && (!('referralBonusReceived' in request.resource.data) || request.resource.data.referralBonusReceived == false)
+        && (!('referralBonusAmount' in request.resource.data) || request.resource.data.referralBonusAmount in [0, 1000])
+        && (!('status' in request.resource.data) || request.resource.data.status in ['active', 'pending'])
+        && (!('role' in request.resource.data) || request.resource.data.role == 'user')
+        && (!('referredBy' in request.resource.data)
+            || request.resource.data.referredBy == null
+            || request.resource.data.referredBy is string);
+
+      // Lecture : membres connectés (annuaire/forum/chat) ou admin.
+      allow read: if isSignedIn();
+
+      // Mise à jour :
+      //  a) admin : autorisé (crédits, statut, traçabilité)
+      //  b) propriétaire : uniquement des champs de profil et/ou un ACHAT,
+      //     avec un solde qui peut uniquement DIMINUER (jamais augmenter).
+      //  c) enregistrement d'un parrainage : incrément strict de +1 sur
+      //     referralsCount du parrain (aucun impact financier).
+      allow update: if isAdmin()
+        || (isOwner(userId)
+            && affectedKeys().hasOnly(selfProfileKeys().toSet() | selfPurchaseKeys().toSet())
+            && (!affectedKeys().hasAny(['balance'].toSet())
+                || request.resource.data.balance < resource.data.balance)
+            && request.resource.data.balance is number
+            && (!affectedKeys().hasAny(['achats'].toSet())
+                || (request.resource.data.achats is list
+                    && request.resource.data.achats.size() <= 500)))
+        || (isSignedIn()
+            && affectedKeys().hasOnly(['referralsCount', 'lastReferral', '_updatedAt'].toSet())
+            && request.resource.data.referralsCount == resource.data.referralsCount + 1);
+
+      // Suppression du compte : admin uniquement.
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------- ADMIN (liste blanche) ----------------------
+
+    match /admins/{adminUid} {
+      // Lecture réservée aux admins : sert de « sonde » pour la
+      // vérification admin côté client (un non-admin reçoit
+      // permission-denied). Création du document uniquement via la
+      // console Firebase (les règles console ne s'appliquent pas).
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // ---------------------- DÉPÔTS ----------------------
+
+    match /depots/{depotId} {
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.montant is int
+        && request.resource.data.montant > 0
+        && request.resource.data.montant <= 1000000
+        && request.resource.data.statut == 'en_attente'
+        && request.resource.data.date is string
+        && request.resource.data.date.size() <= 10;
+
+      allow read: if isAdmin() || isOwner(resource.data.userId);
+
+      allow update: if isAdmin()
+        && request.resource.data.montant == resource.data.montant
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.statut in ['en_attente', 'validé', 'valide', 'rejete', 'rejeté', 'rejected'];
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------- RETRAITS ----------------------
+
+    match /retraits/{retraitId} {
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.montant is int
+        && request.resource.data.montant >= 1000
+        && request.resource.data.montant <= 50000
+        && request.resource.data.statut == 'en_attente';
+
+      allow read: if isAdmin() || isOwner(resource.data.userId);
+
+      allow update: if isAdmin()
+        && request.resource.data.montant == resource.data.montant
+        && request.resource.data.userId == resource.data.userId;
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------- ÉPARGNES ----------------------
+
+    match /epargnes/{epargneId} {
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.objectif is int
+        && request.resource.data.objectif >= 10000
+        && request.resource.data.objectif <= 100000000
+        && request.resource.data.montantActuel == 0
+        && request.resource.data.statut == 'en_cours';
+
+      allow read: if isAdmin() || isOwner(resource.data.userId);
+
+      // Mise à jour : uniquement le propriétaire, objectif inchangé,
+      // montant cohérent (dépassement d'objectif autorisé → statut atteint).
+      allow update: if (isOwner(resource.data.userId)
+          && request.resource.data.objectif == resource.data.objectif
+          && request.resource.data.montantActuel is number
+          && request.resource.data.montantActuel >= 0)
+        || isAdmin();
+
+      allow delete: if isAdmin() || isOwner(resource.data.userId);
+    }
+
+    // ---------------------- NOTIFICATIONS ----------------------
+
+    match /notifications/{notifId} {
+      allow create: if isAdmin()
+        || (isSignedIn()
+            && request.resource.data.target == 'admin'
+            && (request.resource.data.body is string
+                && request.resource.data.body.size() <= 2000));
+
+      allow read: if isAdmin()
+        || resource.data.target == 'all'
+        || isOwner(resource.data.userId);
+
+      allow update: if isAdmin()
+        || (isOwner(resource.data.userId)
+            && affectedKeys().hasOnly(['read', 'readAt'].toSet())
+            && request.resource.data.read == true);
+
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------- FORUM (messages de groupe) ----------------------
+
+    match /messages_groupe/{messageId} {
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 2000
+        && request.resource.data.userName is string
+        && request.resource.data.userName.size() <= 100;
+
+      allow update: if isAdmin()
+        || (isOwner(resource.data.userId)
+            && affectedKeys().hasOnly(['message', 'edited', 'editedAt'].toSet())
+            && request.resource.data.message is string
+            && request.resource.data.message.size() > 0
+            && request.resource.data.message.size() <= 2000);
+
+      allow delete: if isAdmin() || isOwner(resource.data.userId);
+    }
+
+    // ---------------------- MESSAGES PRIVÉS ----------------------
+
+    match /messages_prives/{messageId} {
+      // conversationId = 'priv_<uidA>_<uidB>' : seuls les participants
+      // peuvent lire et écrire (vérifié sur l'ID de conversation).
+      allow read: if isSignedIn()
+        && request.auth.uid in resource.data.conversationId.split('_');
+
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.auth.uid in request.resource.data.conversationId.split('_')
+        && request.resource.data.conversationId is string
+        && request.resource.data.conversationId.size() <= 120
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 4000;
+
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || isOwner(resource.data.userId);
+    }
+
+    // ---------------------- CHATS IA ----------------------
+
+    match /ia_chats/{chatId} {
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.messages is list
+        && request.resource.data.messages.size() <= 300;
+
+      allow read: if isAdmin() || isOwner(resource.data.userId);
+
+      allow update: if isOwner(resource.data.userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.messages is list
+        && request.resource.data.messages.size() <= 300;
+
+      allow delete: if isAdmin() || isOwner(resource.data.userId);
+    }
+
+    // ---------------------- CODES DE PARRAINAGE ----------------------
+
+    match /referralCodes/{code} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if isAdmin() || isOwner(resource.data.uid);
+      allow delete: if isAdmin();
+    }
+
+    // ---------------------- CONTENUS (lecture publique connectée) ----------------------
+
+    match /ebooks/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /formations/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /actualites/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /services/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---------------------- DÉFAUT : TOUT REFUSER ----------------------
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -35,7 +35,7 @@ export async function setupNotifications() {
     }
 
     // Vérifier si c'est l'admin
-    const isAdmin = user.email === 'gagneavecia@gmail.com';
+    const isAdmin = user.email === 'gagneavecia@gmail.com' && user.emailVerified === true;
     if (!isAdmin) {
       console.log('🔕 Notifications réservées à l\'admin');
       return null;
@@ -61,14 +61,12 @@ export async function setupNotifications() {
     const userRef = doc(db, 'users', user.uid);
     await updateDoc(userRef, {
       fcmToken: token,
-      isAdmin: true,
       notificationsEnabled: true,
       lastNotifUpdate: serverTimestamp()
     }).catch(async () => {
       await setDoc(userRef, {
         fcmToken: token,
-        isAdmin: true,
-        notificationsEnabled: true,
+          notificationsEnabled: true,
         lastNotifUpdate: serverTimestamp()
       }, { merge: true });
     });
@@ -96,7 +94,7 @@ export function listenForMessages() {
     if (Notification.permission === 'granted') {
       const options = {
         body: body,
-        icon: '/favicon.ico',
+        icon: '/favicon.png',
         data: { url: url },
         requireInteraction: true,
         vibrate: [200, 100, 200]

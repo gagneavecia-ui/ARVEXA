@@ -2,672 +2,219 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
-  <meta name="description" content="ARVEXA - Test des notifications">
+  <meta name="description" content="ARVEXA — Boutique : e-books, formations et services premium">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="manifest" href="/ARVEXA/manifest.json">
-  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
-  
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔔</text></svg>">
-  
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="favicon.png" type="image/png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  
+  <title>ARVEXA — Boutique</title>
   <style>
     :root {
       --primary: #1A3A2A;
-      --primary-dark: #0A1A12;
-      --primary-light: #2A5A3A;
       --accent: #B8860B;
+      --accent-dim: rgba(184, 134, 11, 0.08);
       --success: #2D7D5A;
-      --danger: #8A3A3A;
       --bg-dark: #0A0A0A;
       --bg-surface: #141414;
       --bg-card: rgba(20, 20, 20, 0.7);
       --text-light: #F5F0E8;
       --text-dim: #8A8A7A;
-      --text-muted: #5A5A4A;
       --card-border: rgba(184, 134, 11, 0.06);
-      --glass-bg: rgba(26, 58, 42, 0.15);
-      --glass-border: rgba(184, 134, 11, 0.04);
       --transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-      --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
       --radius: 16px;
+      --danger: #8A3A3A;
     }
-
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
     body {
-      font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
       background: var(--bg-dark);
       color: var(--text-light);
       font-size: 14px;
       line-height: 1.6;
       min-height: 100vh;
       overflow-x: hidden;
-      padding-bottom: 80px;
-      opacity: 0;
-      animation: pageFadeIn 0.5s ease forwards;
+      padding-bottom: 60px;
     }
-
-    @keyframes pageFadeIn {
-      0% { opacity: 0; }
-      100% { opacity: 1; }
-    }
-
     .gradient-bg {
-      position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -2;
-      background: radial-gradient(ellipse 40% 30% at 30% 20%, rgba(26,58,42,0.10) 0%, transparent 70%),
-                  linear-gradient(180deg, #0A0A0A 0%, #060606 100%);
-      pointer-events: none;
+      position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(26,58,42,0.55), transparent 70%);
     }
-
     .header {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 12px 5%; background: rgba(10,10,10,0.95); backdrop-filter: blur(8px);
-      position: sticky; top: 0; z-index: 100; border-bottom: 1px solid rgba(184,134,11,0.04);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px; position: sticky; top: 0; z-index: 100;
+      background: rgba(10,10,10,0.85); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
     }
-
-    .logo {
-      display: flex; align-items: center; text-decoration: none;
-      color: var(--text-light); font-size: clamp(16px, 2.5vw, 22px);
-      font-weight: 700; font-family: 'Playfair Display', 'Georgia', serif; letter-spacing: 2px;
-    }
-    .logo span { color: var(--accent); font-style: italic; }
-
     .back-btn {
-      width: clamp(32px, 4vw, 40px); height: clamp(32px, 4vw, 40px);
-      background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 10px;
-      display: flex; align-items: center; justify-content: center; color: var(--text-light);
-      cursor: pointer; text-decoration: none; transition: background 0.2s, border-color 0.2s;
-      flex-shrink: 0;
+      width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;
+      border-radius: 12px; background: var(--bg-card); border: 1px solid var(--card-border);
+      color: var(--text-dim); text-decoration: none; transition: var(--transition);
     }
-    .back-btn:active { transform: scale(0.94); background: rgba(184,134,11,0.08); }
-    .back-btn i { font-size: clamp(14px, 1.8vw, 18px); }
-
-    .notif-badge {
-      display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 30px;
-      font-size: 10px; font-weight: 500; transition: var(--transition);
-      background: rgba(45, 125, 90, 0.08); color: var(--success);
-      border: 1px solid rgba(45, 125, 90, 0.10);
+    .logo { text-decoration: none; font-family: 'Playfair Display', Georgia, serif;
+      font-size: 20px; font-weight: 700; color: var(--text-light); letter-spacing: 1px; }
+    .logo span { color: var(--accent); font-style: italic; }
+    .container { max-width: 480px; margin: 0 auto; padding: 20px 16px 40px; }
+    .hero { text-align: center; padding: 26px 18px 22px; }
+    .hero .emoji { font-size: 46px; display: block; margin-bottom: 10px; }
+    .hero h1 {
+      font-family: 'Playfair Display', Georgia, serif; font-size: 26px; font-weight: 700;
+      color: var(--text-light); margin-bottom: 6px;
     }
-    .notif-badge i { font-size: 12px; }
-
-    .container {
-      max-width: 600px; margin: 0 auto; padding: 16px 5% 40px; width: 100%;
-    }
-
+    .hero h1 em, .hero h1 span { color: var(--accent); font-style: italic; }
+    .hero p { color: var(--text-dim); font-size: 13px; }
     .card {
-      background: var(--bg-card); backdrop-filter: blur(8px);
-      border: 1px solid var(--card-border); border-radius: var(--radius);
-      padding: clamp(16px, 3vw, 24px); margin-bottom: 18px;
-      box-shadow: var(--shadow); transition: border-color 0.2s;
-      width: 100%; overflow: hidden;
+      background: var(--bg-card); border: 1px solid var(--card-border);
+      border-radius: var(--radius); padding: 18px 16px; margin-bottom: 14px;
+      backdrop-filter: blur(8px);
     }
-
     .card-title {
-      font-family: 'Playfair Display', 'Georgia', serif;
-      font-size: clamp(16px, 1.8vw, 19px);
-      font-weight: 700; color: var(--text-light);
-      margin-bottom: 12px;
+      font-family: 'Playfair Display', Georgia, serif; font-size: 17px; font-weight: 600;
+      margin-bottom: 10px; color: var(--text-light);
     }
     .card-title span { color: var(--accent); font-style: italic; }
-
-    .status-item {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.03);
+    .card p.desc { color: var(--text-dim); font-size: 13px; margin-bottom: 12px; }
+    .item {
+      display: flex; align-items: center; gap: 14px; padding: 13px 12px;
+      background: rgba(255,255,255,0.02); border: 1px solid var(--card-border);
+      border-radius: 14px; margin-bottom: 10px; text-decoration: none;
+      color: var(--text-light); transition: var(--transition);
     }
-    .status-item:last-child { border-bottom: none; }
-    .status-item .label { color: var(--text-dim); font-size: 13px; }
-    .status-item .value { font-weight: 600; font-size: 13px; }
-    .status-item .value.ok { color: var(--success); }
-    .status-item .value.ko { color: var(--danger); }
-    .status-item .value.warning { color: var(--accent); }
-
-    .btn-test {
-      width: 100%; padding: 14px; border: none; border-radius: 12px;
-      font-weight: 700; font-size: 15px; cursor: pointer; transition: var(--transition);
-      font-family: 'Inter', sans-serif; display: flex; align-items: center;
-      justify-content: center; gap: 8px;
-      margin-bottom: 10px;
+    .item:hover, .item:active { border-color: rgba(184,134,11,0.25); transform: translateY(-1px); }
+    .item .ic {
+      width: 42px; height: 42px; flex-shrink: 0; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; font-size: 18px;
     }
-    .btn-test:active { transform: scale(0.97); }
-    .btn-test.primary { background: var(--accent); color: var(--bg-dark); }
-    .btn-test.primary:hover { background: #9A7209; }
-    .btn-test.success { background: var(--success); color: #fff; }
-    .btn-test.success:hover { background: #1A5A3A; }
-    .btn-test.danger { background: var(--danger); color: #fff; }
-    .btn-test.danger:hover { background: #6A2A2A; }
-    .btn-test:disabled { opacity: 0.5; cursor: not-allowed; }
-
+    .ic.gold { background: var(--accent-dim); color: var(--accent); }
+    .ic.blue { background: rgba(74,122,138,0.12); color: #4A7A8A; }
+    .ic.green { background: rgba(45,125,90,0.12); color: var(--success); }
+    .ic.purple { background: rgba(122,74,138,0.12); color: #7A4A8A; }
+    .item .info { flex: 1; min-width: 0; }
+    .item .info b { display: block; font-size: 14px; font-weight: 600; }
+    .item .info small { color: var(--text-dim); font-size: 12px; }
+    .item .arrow { color: var(--text-dim); font-size: 13px; }
+    ul.points { list-style: none; }
+    ul.points li {
+      color: var(--text-dim); font-size: 13px; padding: 7px 0 7px 26px; position: relative;
+    }
+    ul.points li::before {
+      content: '\f058'; font-family: 'Font Awesome 6 Free'; font-weight: 900;
+      position: absolute; left: 0; top: 8px; color: var(--success); font-size: 12px;
+    }
+    .btn {
+      display: block; width: 100%; padding: 14px; border-radius: 14px; border: none;
+      background: var(--accent); color: var(--bg-dark); font-weight: 700; font-size: 14px;
+      text-align: center; cursor: pointer; transition: var(--transition); text-decoration: none;
+    }
+    .btn:hover, .btn:active { background: #9A7209; transform: scale(0.99); }
+    .btn.ghost {
+      background: transparent; border: 1px solid rgba(184,134,11,0.3); color: var(--accent);
+    }
+    .input {
+      width: 100%; padding: 13px 14px; border-radius: 12px; margin-bottom: 10px;
+      background: rgba(255,255,255,0.03); border: 1px solid rgba(184,134,11,0.15);
+      color: var(--text-light); font-size: 14px; font-family: inherit;
+    }
+    .input:focus { outline: none; border-color: var(--accent); }
+    textarea.input { min-height: 110px; resize: vertical; }
+    .avis-card {
+      border-left: 3px solid var(--accent); padding: 14px 14px 14px 16px;
+      background: rgba(255,255,255,0.02); border-radius: 0 14px 14px 0; margin-bottom: 10px;
+    }
+    .avis-card .stars { color: var(--accent); font-size: 12px; letter-spacing: 2px; margin-bottom: 6px; }
+    .avis-card p { color: var(--text-dim); font-size: 13px; font-style: italic; }
+    .avis-card b { display: block; margin-top: 8px; color: var(--text-light); font-size: 12px; font-style: normal; }
+    .note-demo {
+      font-size: 11px; color: var(--text-muted, #5A5A4A); text-align: center; margin-top: 6px;
+    }
     .toast {
-      position: fixed; bottom: 20px; left: 50%;
-      transform: translateX(-50%) translateY(120px);
-      max-width: 90%; width: 400px; padding: 14px 20px; border-radius: 14px;
-      font-size: 13px; font-weight: 500;
-      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-      z-index: 9999; text-align: center; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
-      pointer-events: none;
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(120px);
+      max-width: 90%; width: 400px; padding: 14px 20px; border-radius: 14px; font-size: 13px;
+      transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1); z-index: 9999; text-align: center;
+      background: #0D2A1F; border: 1px solid #2D7D5A; color: #2D7D5A; pointer-events: none;
     }
     .toast.show { transform: translateX(-50%) translateY(0); }
-    .toast.success { background: #0D2A1F; border: 1px solid #2D7D5A; color: #2D7D5A; }
-    .toast.error { background: #2A0D0D; border: 1px solid #8A3A3A; color: #8A3A3A; }
-    .toast.warning { background: #2A1A0D; border: 1px solid #B8860B; color: #B8860B; }
-    .toast.info { background: #0D1A2A; border: 1px solid #4A7A8A; color: #4A7A8A; }
-
-    .log-area {
-      background: rgba(10,10,10,0.5); border-radius: 8px; padding: 12px;
-      max-height: 150px; overflow-y: auto; font-size: 12px;
-      font-family: 'Courier New', monospace; color: var(--text-dim);
-      border: 1px solid var(--card-border);
-      margin-top: 8px;
+    .toast.error { background: #2A0D0D; border-color: #8A3A3A; color: #8A3A3A; }
+    .steps { counter-reset: step; }
+    .step { display: flex; gap: 12px; padding: 10px 0; }
+    .step .num {
+      width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%;
+      background: var(--accent-dim); color: var(--accent); font-weight: 700; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
     }
-    .log-area::-webkit-scrollbar { width: 2px; }
-    .log-area::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; }
-    .log-area .log-entry { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,0.02); }
-    .log-area .log-entry.success { color: var(--success); }
-    .log-area .log-entry.error { color: var(--danger); }
-    .log-area .log-entry.warning { color: var(--accent); }
+    .step p { color: var(--text-dim); font-size: 13px; padding-top: 4px; }
+    @media (min-width: 700px) { .container { max-width: 560px; } }
 
-    @media (max-width: 480px) {
-      .container { padding: 12px 4% 30px; }
-    }
   </style>
 </head>
 <body>
+  <div class="gradient-bg"></div>
+  <header class="header">
+    <a href="index.html" class="back-btn" aria-label="Retour"><i class="fas fa-arrow-left"></i></a>
+    <a href="index.html" class="logo">ARVE<span>XA</span></a>
+    <span style="width:38px"></span>
+  </header>
+  <main class="container">
 
-<div class="gradient-bg"></div>
-
-<header class="header">
-  <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
-  <a href="index.html" class="logo">ARVE<span>XA</span></a>
-  <span class="notif-badge" id="notifBadge">
-    <i class="fas fa-circle"></i> <span id="notifStatusText">🔔</span>
-  </span>
-</header>
-
-<main class="container">
-
-  <div class="card" style="text-align:center;border-color:rgba(184,134,11,0.10);">
-    <span style="font-size:48px;display:block;margin-bottom:8px;">🔔</span>
-    <h1 style="font-family:'Playfair Display',serif;font-size:24px;color:var(--text-light);">
-      Test des <span style="color:var(--accent);font-style:italic;">Notifications</span>
-    </h1>
-    <p style="color:var(--text-dim);font-size:13px;margin-top:4px;">
-      Vérifiez que tout fonctionne correctement
-    </p>
-  </div>
-
-  <div class="card">
-    <div class="card-title">📋 État des <span>services</span></div>
-
-    <div class="status-item">
-      <span class="label"><i class="fas fa-bell"></i> Permission notifications</span>
-      <span class="value" id="statusPermission">... Vérification</span>
+    <div class="hero">
+      <span class="emoji">🛒</span>
+      <h1>La <em>Boutique</em> ARVEXA</h1>
+      <p>Contenus premium pour investir dans vos compétences</p>
     </div>
-    <div class="status-item">
-      <span class="label"><i class="fas fa-cloud"></i> Firebase Messaging</span>
-      <span class="value" id="statusFCM">... Vérification</span>
+
+    <a class="item" href="ebooks.html">
+      <span class="ic blue"><i class="fas fa-book"></i></span>
+      <span class="info"><b>E-books</b><small>Lisez et apprenez à votre rythme</small></span>
+      <i class="fas fa-chevron-right arrow"></i>
+    </a>
+
+    <a class="item" href="formations.html">
+      <span class="ic purple"><i class="fas fa-graduation-cap"></i></span>
+      <span class="info"><b>Formations</b><small>Cours vidéo pour maîtriser la finance</small></span>
+      <i class="fas fa-chevron-right arrow"></i>
+    </a>
+
+    <a class="item" href="services.html">
+      <span class="ic gold"><i class="fas fa-concierge-bell"></i></span>
+      <span class="info"><b>Services</b><small>Tous les services ARVEXA au même endroit</small></span>
+      <i class="fas fa-chevron-right arrow"></i>
+    </a>
+
+    <a class="item" href="vendre.html">
+      <span class="ic green"><i class="fas fa-store"></i></span>
+      <span class="info"><b>Vendre</b><small>Monétisez vos compétences sur ARVEXA</small></span>
+      <i class="fas fa-chevron-right arrow"></i>
+    </a>
+
+    <div class="card">
+      <div class="card-title">Comment <span>acheter</span> ?</div>
+      <div class="steps">
+        <div class="step"><span class="num">1</span><p>Rechargez votre compte depuis la page Recharger.</p></div>
+        <div class="step"><span class="num">2</span><p>Choisissez un e-book ou une formation.</p></div>
+        <div class="step"><span class="num">3</span><p>Le prix est débité de votre solde, le contenu se débloque immédiatement.</p></div>
+      </div>
+      <a href="recharger.html" class="btn" style="margin-top:12px"><i class="fas fa-plus-circle"></i> Recharger mon compte</a>
     </div>
-    <div class="status-item">
-      <span class="label"><i class="fas fa-user-check"></i> Utilisateur connecté</span>
-      <span class="value" id="statusAuth">... Vérification</span>
-    </div>
-    <div class="status-item">
-      <span class="label"><i class="fas fa-robot"></i> Service Worker</span>
-      <span class="value" id="statusSW">... Vérification</span>
-    </div>
-    <div class="status-item">
-      <span class="label"><i class="fas fa-telegram"></i> Telegram admin</span>
-      <span class="value" id="statusTelegram">... Vérification</span>
-    </div>
-  </div>
 
-  <div class="card">
-    <div class="card-title">🎯 Tester les <span>notifications</span></div>
-
-    <button class="btn-test primary" id="testPushBtn">
-      <i class="fas fa-bell"></i> Tester une notification push
-    </button>
-
-    <button class="btn-test success" id="testTelegramBtn">
-      <i class="fab fa-telegram"></i> Tester Telegram admin
-    </button>
-
-    <button class="btn-test danger" id="testVibrationBtn">
-      <i class="fas fa-vibrate"></i> Tester la vibration
-    </button>
-  </div>
-
-  <div class="card">
-    <div class="card-title">📝 Journal des <span>tests</span></div>
-    <div class="log-area" id="logArea">
-      <div class="log-entry">⏳ En attente des tests...</div>
-    </div>
-  </div>
-
-</main>
-
-<div class="toast" id="toast"></div>
-
-<!-- ================================================================ -->
-<!-- IMPORTS -->
-<!-- ================================================================ -->
-<script type="importmap">
-{
-  "imports": {
-    "firebase/app": "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js",
-    "firebase/auth": "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js",
-    "firebase/firestore": "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js",
-    "firebase/messaging": "https://www.gstatic.com/firebasejs/12.12.1/firebase-messaging.js"
-  }
-}
-</script>
-
-<script type="module">
-// ================================================================
-// IMPORTS
-// ================================================================
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
-import { 
-  getAuth, 
-  onAuthStateChanged,
-  setPersistence,
-  browserLocalPersistence
-} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
-import { 
-  getFirestore,
-  doc,
-  getDoc
-} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
-import { 
-  getMessaging,
-  getToken
-} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-messaging.js";
-
-// ================================================================
-// CONFIGURATION
-// ================================================================
-var firebaseConfig = {
-  apiKey: "AIzaSyBEbYuuUlNCLMBUHClv4UnyownNHw2q3_g",
-  authDomain: "nexgen-39043.firebaseapp.com",
-  projectId: "nexgen-39043",
-  storageBucket: "nexgen-39043.firebasestorage.app",
-  messagingSenderId: "619390144325",
-  appId: "1:619390144325:web:35d96b125501e4e8b1782c",
-  measurementId: "G-HC2Q5DNKDR"
-};
-
-var VAPID_KEY = "BA8jFHMi3fNPkB4iAqib8GJnrq1_8KR2u_PyQjI2q5rp6rzmaGAsZ_aHm7TP1FqvXg4ZhOUBQUrQ6jpEf9qmrlM";
-
-var app = initializeApp(firebaseConfig);
-var auth = getAuth(app);
-var db = getFirestore(app);
-var messaging = getMessaging(app);
-
-setPersistence(auth, browserLocalPersistence);
-
-// ================================================================
-// TELEGRAM CONFIG
-// ================================================================
-var TELEGRAM_BOT_TOKEN = "8283625921:AAEF--QKS9uqnz0K3j7SGkk7fsdRb3b8y8o";
-var TELEGRAM_CHAT_ID = "5212067028";
-
-// ================================================================
-// DOM
-// ================================================================
-var toast = document.getElementById('toast');
-var logArea = document.getElementById('logArea');
-var notifBadge = document.getElementById('notifBadge');
-var notifStatusText = document.getElementById('notifStatusText');
-
-var statusPermission = document.getElementById('statusPermission');
-var statusFCM = document.getElementById('statusFCM');
-var statusAuth = document.getElementById('statusAuth');
-var statusSW = document.getElementById('statusSW');
-var statusTelegram = document.getElementById('statusTelegram');
-
-var testPushBtn = document.getElementById('testPushBtn');
-var testTelegramBtn = document.getElementById('testTelegramBtn');
-var testVibrationBtn = document.getElementById('testVibrationBtn');
-
-var currentUser = null;
-var fcmToken = null;
-var isServiceWorkerReady = false;
-
-// ================================================================
-// TOAST
-// ================================================================
-function showToast(message, type) {
-  type = type || 'info';
-  toast.textContent = message;
-  toast.className = 'toast ' + type;
-  setTimeout(function() { toast.classList.add('show'); }, 50);
-  setTimeout(function() { toast.classList.remove('show'); }, 3000);
-}
-
-// ================================================================
-// LOGS
-// ================================================================
-function addLog(message, type) {
-  type = type || 'info';
-  var entry = document.createElement('div');
-  entry.className = 'log-entry ' + type;
-  entry.textContent = '🕐 ' + new Date().toLocaleTimeString() + ' - ' + message;
-  logArea.appendChild(entry);
-  logArea.scrollTop = logArea.scrollHeight;
-  console.log('[LOG]', message);
-}
-
-// ================================================================
-// VÉRIFICATIONS
-// ================================================================
-function updateStatus(id, value, type) {
-  var el = document.getElementById(id);
-  if (!el) return;
-  el.textContent = value;
-  el.className = 'value ' + type;
-}
-
-function checkAll() {
-  // Permission
-  if (Notification.permission === 'granted') {
-    updateStatus('statusPermission', '✅ Autorisé', 'ok');
-  } else if (Notification.permission === 'denied') {
-    updateStatus('statusPermission', '❌ Bloqué', 'ko');
-  } else {
-    updateStatus('statusPermission', '⚠️ En attente', 'warning');
-  }
-
-  // Service Worker
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.ready.then(function(reg) {
-      isServiceWorkerReady = true;
-      updateStatus('statusSW', '✅ Actif', 'ok');
-      addLog('✅ Service Worker actif', 'success');
-    }).catch(function() {
-      updateStatus('statusSW', '❌ Inactif', 'ko');
-      addLog('❌ Service Worker inactif', 'error');
-    });
-  } else {
-    updateStatus('statusSW', '❌ Non supporté', 'ko');
-    addLog('❌ Service Worker non supporté', 'error');
-  }
-
-  // Utilisateur
-  if (currentUser) {
-    updateStatus('statusAuth', '✅ Connecté (' + currentUser.email + ')', 'ok');
-    addLog('✅ Utilisateur connecté: ' + currentUser.email, 'success');
-  } else {
-    updateStatus('statusAuth', '❌ Non connecté', 'ko');
-    addLog('❌ Utilisateur non connecté', 'error');
-  }
-
-  // FCM
-  if (fcmToken) {
-    updateStatus('statusFCM', '✅ Token OK', 'ok');
-    addLog('✅ Token FCM récupéré', 'success');
-  } else {
-    updateStatus('statusFCM', '⚠️ Non récupéré', 'warning');
-    addLog('⚠️ Token FCM non récupéré', 'warning');
-  }
-
-  // Telegram
-  if (TELEGRAM_BOT_TOKEN && TELEGRAM_BOT_TOKEN.length > 10) {
-    updateStatus('statusTelegram', '✅ Configuré', 'ok');
-  } else {
-    updateStatus('statusTelegram', '❌ Non configuré', 'ko');
-  }
-}
-
-// ================================================================
-// ENREGISTRER LE SERVICE WORKER
-// ================================================================
-function registerServiceWorker() {
-  if (!('serviceWorker' in navigator)) {
-    addLog('❌ Service Worker non supporté', 'error');
-    return;
-  }
-
-  // ✅ Chemin corrigé pour le sous-dossier /ARVEXA/
-  navigator.serviceWorker.register('/Webtest/firebase-messaging-sw.js')
-    .then(function(reg) {
-      console.log('✅ SW enregistré pour /Webtest/');
-      addLog('✅ Service Worker enregistré pour /Webtest/', 'success');
-      isServiceWorkerReady = true;
-      updateStatus('statusSW', '✅ Actif', 'ok');
-      
-      // Vérifier si le SW est actif
-      if (reg.active) {
-        addLog('✅ Service Worker actif', 'success');
-      }
-    })
-    .catch(function(err) {
-      console.log('❌ SW erreur:', err);
-      addLog('❌ Service Worker erreur: ' + err.message, 'error');
-      updateStatus('statusSW', '❌ Erreur', 'ko');
-    });
-}
-
-// ================================================================
-// TEST NOTIFICATION PUSH
-// ================================================================
-async function testPushNotification() {
-  testPushBtn.disabled = true;
-  testPushBtn.innerHTML = '<span class="loader" style="display:inline-block;width:18px;height:18px;border:2px solid var(--bg-dark);border-radius:50%;border-top-color:transparent;animation:spin 0.6s linear infinite;"></span> Envoi...';
-
-  try {
-    addLog('🔔 Tentative d\'envoi d\'une notification push...', 'info');
-
-    // Vérifier si tout est prêt
-    if (!currentUser) {
-      addLog('❌ Utilisateur non connecté - Veuillez vous connecter', 'error');
-      showToast('❌ Connectez-vous d\'abord', 'error');
-      return;
+  </main>
+  <div class="toast" id="toast"></div>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('sw.js').catch(function() {});
+      });
+    }
+    function showToast(msg, isError) {
+      var t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast show' + (isError ? ' error' : '');
+      setTimeout(function() { t.classList.remove('show'); }, 3500);
     }
 
-    if (!fcmToken) {
-      addLog('⚠️ Token FCM manquant - Demande de permission...', 'warning');
-      
-      // Demander la permission
-      var permission = await Notification.requestPermission();
-      
-      if (permission === 'granted') {
-        addLog('✅ Permission accordée', 'success');
-        
-        // Récupérer le token
-         var registration = await navigator.serviceWorker.getRegistration('/Webtest/');
-
-if (!registration) {
-  registration = await navigator.serviceWorker.register('/Webtest/firebase-messaging-sw.js');
-}
-
-var token = await getToken(messaging, {
-  vapidKey: VAPID_KEY,
-  serviceWorkerRegistration: registration
-});
-        if (token) {
-          fcmToken = token;
-          addLog('✅ Token récupéré: ' + token.substring(0, 15) + '...', 'success');
-          updateStatus('statusFCM', '✅ Token OK', 'ok');
-          showToast('✅ Token récupéré ! Réessayez.', 'success');
-          return;
-        }
-      } else {
-        addLog('❌ Permission refusée', 'error');
-        showToast('❌ Permission refusée', 'error');
-        return;
-      }
-    }
-
-    if (!isServiceWorkerReady) {
-      addLog('⏳ Service Worker non prêt - Attente...', 'warning');
-      await navigator.serviceWorker.ready;
-      isServiceWorkerReady = true;
-      addLog('✅ Service Worker prêt', 'success');
-    }
-
-    // ENVOYER LA NOTIFICATION
-    addLog('📤 Envoi de la notification push...', 'info');
-
-    // Méthode 1: Envoyer via l'API FCM (nécessite un token serveur)
-    // Méthode 2: Simuler une notification locale
-    // Pour le test, on utilise une notification locale
-    
-    // Afficher une notification locale
-    if (Notification.permission === 'granted') {
-      var registration = await navigator.serviceWorker.ready;
-
-await registration.showNotification('🔔 Test ARVEXA', {
-  body: '✅ Votre notification fonctionne parfaitement !',
-  icon: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png',
-  badge: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png',
-  vibrate: [200, 100, 200],
-  data: {
-    url: '/Webtest/index.html'
-  }
-});
-
-addLog('✅ Notification Service Worker affichée !', 'success');
-showToast('✅ Notification envoyée !', 'success');
-      
-      notification.onclick = function() {
-        window.focus();
-        notification.close();
-      };
-      
-      addLog('✅ Notification locale affichée !', 'success');
-      showToast('✅ Notification envoyée !', 'success');
-      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-    } else {
-      addLog('⚠️ Permission notification non accordée', 'warning');
-      showToast('⚠️ Permission notification non accordée', 'warning');
-    }
-
-  } catch (error) {
-    addLog('❌ Erreur: ' + error.message, 'error');
-    showToast('❌ Erreur: ' + error.message, 'error');
-  }
-
-  testPushBtn.disabled = false;
-  testPushBtn.innerHTML = '<i class="fas fa-bell"></i> Tester une notification push';
-}
-
-// ================================================================
-// TEST TELEGRAM
-// ================================================================
-async function testTelegram() {
-  testTelegramBtn.disabled = true;
-  testTelegramBtn.innerHTML = '<span class="loader" style="display:inline-block;width:18px;height:18px;border:2px solid #fff;border-radius:50%;border-top-color:transparent;animation:spin 0.6s linear infinite;"></span> Envoi...';
-
-  try {
-    addLog('📤 Envoi test Telegram...', 'info');
-
-    var url = 'https://api.telegram.org/bot' + TELEGRAM_BOT_TOKEN + '/sendMessage';
-    var response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: TELEGRAM_CHAT_ID,
-        text: '🔔 <b>Test ARVEXA</b>\n\n✅ Cette notification Telegram fonctionne parfaitement !\n\n🕐 ' + new Date().toLocaleString('fr-FR'),
-        parse_mode: 'HTML',
-        disable_web_page_preview: true
-      })
-    });
-
-    var data = await response.json();
-
-    if (data.ok) {
-      addLog('✅ Telegram envoyé avec succès !', 'success');
-      showToast('✅ Telegram envoyé !', 'success');
-    } else {
-      addLog('❌ Erreur Telegram: ' + (data.description || 'Inconnue'), 'error');
-      showToast('❌ Erreur Telegram', 'error');
-    }
-
-  } catch (error) {
-    addLog('❌ Erreur: ' + error.message, 'error');
-    showToast('❌ Erreur: ' + error.message, 'error');
-  }
-
-  testTelegramBtn.disabled = false;
-  testTelegramBtn.innerHTML = '<i class="fab fa-telegram"></i> Tester Telegram admin';
-}
-
-// ================================================================
-// TEST VIBRATION
-// ================================================================
-function testVibration() {
-  addLog('📳 Test vibration...', 'info');
-  if (navigator.vibrate) {
-    navigator.vibrate([200, 100, 300, 100, 200, 100, 300]);
-    addLog('✅ Vibration déclenchée !', 'success');
-    showToast('✅ Vibration activée !', 'success');
-  } else {
-    addLog('❌ Vibration non supportée', 'error');
-    showToast('❌ Vibration non supportée', 'error');
-  }
-}
-
-// ================================================================
-// ÉVÉNEMENTS
-// ================================================================
-testPushBtn.addEventListener('click', testPushNotification);
-testTelegramBtn.addEventListener('click', testTelegram);
-testVibrationBtn.addEventListener('click', testVibration);
-
-// ================================================================
-// AUTH
-// ================================================================
-onAuthStateChanged(auth, async function(user) {
-  if (user) {
-    currentUser = user;
-    localStorage.setItem('ARVEXA_current_user', user.uid);
-
-    try {
-      var registration = await navigator.serviceWorker.ready;
-
-var token = await getToken(messaging, {
-  vapidKey: VAPID_KEY,
-  serviceWorkerRegistration: registration
-});
-      if (token) {
-        fcmToken = token;
-        addLog('✅ Token FCM: ' + token.substring(0, 15) + '...', 'success');
-        notifBadge.className = 'notif-badge';
-        notifStatusText.textContent = '✅';
-        updateStatus('statusFCM', '✅ Token OK', 'ok');
-      }
-    } catch (error) {
-      addLog('❌ Erreur récupération token: ' + error.message, 'error');
-      updateStatus('statusFCM', '⚠️ Erreur: ' + error.message.substring(0, 30), 'warning');
-    }
-
-    checkAll();
-    addLog('📋 Vérifications terminées', 'info');
-
-  } else {
-    currentUser = null;
-    fcmToken = null;
-    notifBadge.className = 'notif-badge';
-    notifStatusText.textContent = '🔕';
-    checkAll();
-    addLog('👤 Utilisateur non connecté', 'warning');
-  }
-});
-
-// ================================================================
-// INIT
-// ================================================================
-addLog('🚀 Page de test chargée', 'info');
-addLog('💡 Cliquez sur un bouton pour tester', 'info');
-
-// Enregistrer le Service Worker
-registerServiceWorker();
-
-console.log('🔔 ARVEXA - Page de test des notifications');
-</script>
+  </script>
 </body>
 </html>

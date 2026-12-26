@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👥</text></svg>">
   
@@ -733,8 +733,10 @@ setPersistence(auth, browserLocalPersistence);
 // ================================================================
 // TELEGRAM CONFIG (admin uniquement)
 // ================================================================
-var TELEGRAM_BOT_TOKEN = "8283625921:AAEF--QKS9uqnz0K3j7SGkk7fsdRb3b8y8o";
-var TELEGRAM_CHAT_ID = "5212067028";
+// ✅ SÉCURITÉ : TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID ne sont plus
+// présents dans le code client. Ils sont stockés dans les variables
+// d'environnement Vercel (voir .env.example) et utilisés uniquement
+// par la fonction serverless api/notify.js.
 
 // ================================================================
 // DOM
@@ -777,23 +779,20 @@ function showToast(message, type) {
 // ENVOI TELEGRAM (admin uniquement)
 // ================================================================
 function sendTelegramMessage(message) {
-  var url = 'https://api.telegram.org/bot' + TELEGRAM_BOT_TOKEN + '/sendMessage';
-  return fetch(url, {
+  // ✅ SÉCURITÉ : le token du bot n'est plus dans le navigateur.
+  // La notification passe par la fonction serverless /api/notify (Vercel)
+  // qui détient le secret dans une variable d'environnement.
+  return fetch('/api/notify', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: TELEGRAM_CHAT_ID,
-      text: message,
-      parse_mode: 'HTML',
-      disable_web_page_preview: true
-    })
+    body: JSON.stringify({ title: 'ARVEXA', message: message })
   }).then(function(response) {
     return response.json();
   }).then(function(data) {
-    console.log('Telegram envoye:', data.ok);
-    return data.ok;
+    if (!data.ok) console.warn('Notification non envoyée:', data.error || 'inconnu');
+    return data.ok === true;
   }).catch(function(error) {
-    console.error('Erreur Telegram:', error);
+    console.error('Erreur notification:', error);
     return false;
   });
 }
@@ -887,12 +886,11 @@ function listenToFilleuls(referralCode) {
         
         var hasDeposited = data.hasDeposited === true || data.firstDeposit === true;
         var bonusReceived = data.referralBonusReceived === true;
-        await createUserNotification(
-  parrainUid,
-  "Bonus de parrainage validé ✅",
-  "Votre bonus de 500 FCFA a été validé.",
-  "bonus"
-);
+        // ✅ SÉCURITÉ/LOGIQUE : la notification « bonus validé » est créée
+        // uniquement par l'admin lors de la validation du dépôt (source
+        // de vérité). L'ancien bloc envoyait « bonus validé » à chaque
+        // rafraîchissement pour chaque filleul (spam + await illégal
+        // dans un callback non-async, ce qui cassait tout le module).
 
         var statusText = '';
         var statusClass = '';
@@ -976,12 +974,8 @@ async function loadUserData(uid) {
     currentUser = { uid: uid, ...data };
 
     var isUnlocked = data.isUnlocked === true || data.hasDeposited === true;
-    await createUserNotification(
-  userId,
-  "Parrainage débloqué 🚀",
-  "Votre espace parrainage est maintenant disponible.",
-  "success"
-);
+    // ✅ LOGIQUE : l'ancienne notification « débloqué » s'écrivait à
+    // chaque chargement de page (spam Firestore). Supprimée.
 
     if (!isUnlocked) {
       parrainContent.style.display = 'none';

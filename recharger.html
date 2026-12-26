@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   
@@ -912,8 +912,10 @@ setPersistence(auth, browserLocalPersistence);
 // ================================================================
 // TELEGRAM CONFIG (admin uniquement)
 // ================================================================
-var TELEGRAM_BOT_TOKEN = "8283625921:AAEF--QKS9uqnz0K3j7SGkk7fsdRb3b8y8o";
-var TELEGRAM_CHAT_ID = "5212067028";
+// ✅ SÉCURITÉ : TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID ne sont plus
+// présents dans le code client. Ils sont stockés dans les variables
+// d'environnement Vercel (voir .env.example) et utilisés uniquement
+// par la fonction serverless api/notify.js.
 
 // ================================================================
 // CONSTANTES
@@ -995,23 +997,20 @@ function escapeHtml(str) {
 // ENVOI TELEGRAM (admin uniquement)
 // ================================================================
 function sendTelegramMessage(message) {
-  var url = 'https://api.telegram.org/bot' + TELEGRAM_BOT_TOKEN + '/sendMessage';
-  return fetch(url, {
+  // ✅ SÉCURITÉ : le token du bot n'est plus dans le navigateur.
+  // La notification passe par la fonction serverless /api/notify (Vercel)
+  // qui détient le secret dans une variable d'environnement.
+  return fetch('/api/notify', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: TELEGRAM_CHAT_ID,
-      text: message,
-      parse_mode: 'HTML',
-      disable_web_page_preview: true
-    })
+    body: JSON.stringify({ title: 'ARVEXA', message: message })
   }).then(function(response) {
     return response.json();
   }).then(function(data) {
-    console.log('Telegram envoye:', data.ok);
-    return data.ok;
+    if (!data.ok) console.warn('Notification non envoyée:', data.error || 'inconnu');
+    return data.ok === true;
   }).catch(function(error) {
-    console.error('Erreur Telegram:', error);
+    console.error('Erreur notification:', error);
     return false;
   });
 }
@@ -1067,77 +1066,6 @@ function notifyAdminDeposit(userName, userId, amount, depositId) {
 // ================================================================
 // CHECK REFERRAL BONUS
 // ================================================================
-async function checkReferralBonus(userId, amount) {
-  try {
-    var userRef = doc(db, 'users', userId);
-    var userSnap = await getDoc(userRef);
-    if (!userSnap.exists()) return;
-    
-    var userData = userSnap.data();
-    var referredBy = userData.referredBy;
-    var hasReceivedBonus = userData.referralBonusReceived === true;
-    
-    if (!referredBy || hasReceivedBonus) return;
-    
-    var isFirstDeposit = userData.hasDeposited !== true;
-    if (!isFirstDeposit || amount < 3000) return;
-    
-    console.log('🎯 Premier dépôt détecté pour', userId, ' - Recherche du parrain:', referredBy);
-    
-    var usersRef = collection(db, 'users');
-    var q = query(usersRef, where('referralCode', '==', referredBy));
-    var querySnapshot = await getDocs(q);
-    
-    if (querySnapshot.empty) {
-      console.log('⚠️ Parrain non trouvé avec le code:', referredBy);
-      return;
-    }
-    
-    var parrainDoc = querySnapshot.docs[0];
-    var parrainData = parrainDoc.data();
-    var parrainId = parrainDoc.id;
-    
-    console.log('👤 Parrain trouvé:', parrainData.prenom || 'Utilisateur');
-    
-    var newBalance = (parrainData.balance || 0) + 1000;
-    var newReferralEarnings = (parrainData.referralEarnings || 0) + 1000;
-    var newReferralsCount = (parrainData.referralsCount || 0) + 1;
-    
-    await updateDoc(doc(db, 'users', parrainId), {
-      balance: newBalance,
-      referralEarnings: newReferralEarnings,
-      referralsCount: newReferralsCount,
-      lastReferralDate: new Date().toISOString()
-    });
-    
-    await updateDoc(userRef, {
-      referralBonusReceived: true,
-      referralBonusAmount: 500,
-      referralBonusDate: new Date().toISOString(),
-      hasDeposited: true,
-      firstDepositAmount: amount,
-      firstDepositDate: new Date().toISOString()
-    });
-    
-    var parrainName = parrainData.prenom || parrainData.fullName || 'Utilisateur';
-    var filleulName = userData.prenom || userData.fullName || 'Utilisateur';
-    
-    var msg = '🎉 <b>BOUM ! Bonus parrainage validé !</b>\n\n' +
-              '👤 <b>Parrain:</b> ' + parrainName + '\n' +
-              '👤 <b>Filleul:</b> ' + filleulName + '\n' +
-              '💵 <b>Montant:</b> 500 FCFA\n' +
-              '💰 <b>Dépôt du filleul:</b> ' + formatCurrency(amount) + '\n' +
-              '🕐 <b>Date:</b> ' + new Date().toLocaleString('fr-FR') + '\n\n' +
-              '🔗 <a href="https://nexgen-39043.web.app/admin">Gérer les parrainages</a>';
-    
-    await sendTelegramMessage(msg);
-    showToast('🎉 ' + parrainName + ' a reçu +500 FCFA pour parrainage !', 'success');
-    console.log('✅ Bonus de parrainage crédité à', parrainName);
-    
-  } catch (error) {
-    console.error('❌ Erreur checkReferralBonus:', error);
-  }
-}
 
 // ================================================================
 // NOTIFICATION APRES VALIDATION D'UN DEPOT
@@ -1153,7 +1081,10 @@ async function notifyDepositValidated(userId, userName, amount, depositId) {
                     '🔗 <a href="https://nexgen-39043.web.app/admin">Gérer les dépôts</a>';
   
   await sendTelegramMessage(fullMessage);
-  await checkReferralBonus(userId, amount);
+  // ✅ SÉCURITÉ : le bonus de parrainage est crédité UNIQUEMENT par
+  // l'admin lors de la validation du dépôt (transaction Firestore).
+  // La voie client (ancien checkReferralBonus) provoquait un double
+  // crédit et une écriture inter-utilisateurs interdite par les règles.
 }
 
 // ================================================================

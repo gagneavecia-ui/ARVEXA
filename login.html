@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
   
@@ -771,8 +771,10 @@ setPersistence(auth, browserLocalPersistence);
 // ================================================================
 // TELEGRAM CONFIG (admin uniquement)
 // ================================================================
-var TELEGRAM_BOT_TOKEN = "8283625921:AAEF--QKS9uqnz0K3j7SGkk7fsdRb3b8y8o";
-var TELEGRAM_CHAT_ID = "5212067028";
+// ✅ SÉCURITÉ : TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID ne sont plus
+// présents dans le code client. Ils sont stockés dans les variables
+// d'environnement Vercel (voir .env.example) et utilisés uniquement
+// par la fonction serverless api/notify.js.
 
 // ================================================================
 // DOM
@@ -836,28 +838,20 @@ togglePassword.addEventListener('click', function() {
 // ENVOI TELEGRAM (admin uniquement)
 // ================================================================
 function sendTelegramMessage(message) {
-  var url = 'https://api.telegram.org/bot' + TELEGRAM_BOT_TOKEN + '/sendMessage';
-  return fetch(url, {
+  // ✅ SÉCURITÉ : le token du bot n'est plus dans le navigateur.
+  // La notification passe par la fonction serverless /api/notify (Vercel)
+  // qui détient le secret dans une variable d'environnement.
+  return fetch('/api/notify', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: TELEGRAM_CHAT_ID,
-      text: message,
-      parse_mode: 'HTML',
-      disable_web_page_preview: true
-    })
+    body: JSON.stringify({ title: 'ARVEXA', message: message })
   }).then(function(response) {
     return response.json();
   }).then(function(data) {
-    if (data.ok) {
-      console.log('✅ Telegram envoye');
-      return true;
-    } else {
-      console.error('❌ Telegram erreur:', data);
-      return false;
-    }
+    if (!data.ok) console.warn('Notification non envoyée:', data.error || 'inconnu');
+    return data.ok === true;
   }).catch(function(error) {
-    console.error('❌ Erreur Telegram:', error);
+    console.error('Erreur notification:', error);
     return false;
   });
 }

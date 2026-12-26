@@ -1207,13 +1207,13 @@
       <a href="users.html" class="menu-link">
         <i class="fas fa-users"></i> Utilisateurs
       </a>
-      <a href="depots.html" class="menu-link">
+      <a href="index.html" class="menu-link">
         <i class="fas fa-arrow-down"></i> Dépôts
       </a>
-      <a href="investissements.html" class="menu-link">
+      <a href="../epargne.html" class="menu-link">
         <i class="fas fa-chart-line"></i> Investissements
       </a>
-      <a href="vendre.html" class="menu-link">
+      <a href="../vendre.html" class="menu-link">
         <i class="fas fa-store"></i> Vendre
       </a>
     </nav>
@@ -1491,7 +1491,7 @@
       <div class="modal-field">
         <div class="field-label">🆔 ID utilisateur</div>
         <div class="field-value" style="font-family:monospace;letter-spacing:0.5px;font-size:14px;color:var(--accent);">
-          ${deposit.userId || 'ID inconnu'}
+          ${escapeHtml(deposit.userId || 'ID inconnu')}
         </div>
       </div>
       <div class="modal-field">
@@ -1725,10 +1725,10 @@
     }
 
     pendingList.innerHTML = pending.slice(0, 5).map(dep => `
-      <div class="pending-item" data-id="${dep.id}" data-deposit='${JSON.stringify(dep)}'>
+      <div class="pending-item" data-id="${escapeAttr(dep.id)}" data-deposit='${escapeAttr(JSON.stringify(dep))}'>
         <div class="user-info">
-          <span class="user-name">👤 ${dep.userName || 'Utilisateur'}</span>
-          <span class="user-id"><i class="fas fa-id-card"></i> ${dep.userId || 'ID inconnu'}</span>
+          <span class="user-name">👤 ${escapeHtml(dep.userName || 'Utilisateur')}</span>
+          <span class="user-id"><i class="fas fa-id-card"></i> ${escapeHtml(dep.userId || 'ID inconnu')}</span>
         </div>
         <div class="amount-info">
           <div class="amount-value">${dep.amount.toLocaleString('fr-FR')} FCFA</div>
@@ -1792,7 +1792,7 @@
         icon: 'fa-arrow-down',
         iconClass: 'deposit',
         title: `Dépôt de ${formatCurrencyFull(d.amount)}`,
-        desc: `${d.userName || 'Utilisateur'}`,
+        desc: escapeHtml(d.userName || 'Utilisateur'),
         time: d.createdAt || d.date
       });
     });
@@ -1803,7 +1803,7 @@
         icon: 'fa-arrow-up',
         iconClass: 'withdrawal',
         title: `Retrait de ${formatCurrencyFull(r.amount)}`,
-        desc: `${r.userName || 'Utilisateur'}`,
+        desc: escapeHtml(r.userName || 'Utilisateur'),
         time: r.createdAt || r.date
       });
     });
@@ -1814,7 +1814,7 @@
         icon: 'fa-user-plus',
         iconClass: 'user',
         title: `Nouvel utilisateur`,
-        desc: `${u.nom || u.prenom || 'Inconnu'}`,
+        desc: escapeHtml(u.nom || u.prenom || 'Inconnu'),
         time: u.createdAt
       });
     });
@@ -2055,6 +2055,41 @@
       window.location.href = '../index.html';
       return;
     }
+
+  // ================================================================
+  // SÉCURITÉ — Échappement HTML (anti-XSS)
+  // ================================================================
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function escapeAttr(str) {
+    return escapeHtml(str);
+  }
+
+  // ================================================================
+  // SÉCURITÉ — Vérification admin côté serveur
+  // Une simple vérification d'e-mail en JS n'est pas suffisante :
+  //  1. l'e-mail doit être VÉRIFIÉ dans Firebase Auth ;
+  //  2. la lecture de admins/{uid} doit être permise par les règles
+  //     Firestore (un non-admin reçoit permission-denied) ;
+  //  3. les données sensibles restent protégées par les règles même
+  //     si cette page était contournée.
+  // ================================================================
+
+  async function verifyAdminAccount(user) {
+    if (!user || user.email !== ADMIN_EMAIL || user.emailVerified !== true) return false;
+    try {
+      await getDoc(doc(db, 'admins', user.uid));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
 
     document.getElementById('menuUsername').textContent = user.email.split('@')[0] || 'Admin';
     document.getElementById('menuUseremail').textContent = user.email;

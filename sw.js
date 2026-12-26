@@ -1,69 +1,84 @@
 // ================================================================
 // ARVEXA - Service Worker
-// Version: 1.0.0
+// Version: 2.0.0 (pré-cache corrigé : uniquement des fichiers existants)
 // ================================================================
 
-const CACHE_NAME = 'arvexa-cache-v1';
+const CACHE_NAME = 'arvexa-cache-v2';
 const OFFLINE_URL = 'offline.html';
 
 // ================================================================
-// FICHIERS À METTRE EN CACHE
+// FICHIERS À PRÉ-CACHER (vérifiés : tous présents dans le dépôt)
 // ================================================================
 const urlsToCache = [
   // Pages principales
   'index.html',
   'login.html',
   'register.html',
-  'confiance.html',
-  'investir.html',
+  'reset-password.html',
   'recharger.html',
   'retrait.html',
   'activite.html',
   'profil.html',
-  'avis.html',
-  'vendre.html',
   'parrainage.html',
   'boutique.html',
-  
-  // Styles et polices
-  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap',
-  
-  // Firebase SDK
-  'https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js',
-  'https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js',
-  'https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js',
-  
-  // Images des opérateurs (si utilisées)
+  'vendre.html',
+  'avis.html',
+  'about.html',
+  'confiance.html',
+  'investir.html',
+  'services.html',
+  'ebooks.html',
+  'formations.html',
+  'epargne.html',
+  'forum.html',
+  'discussion.html',
+  'membres.html',
+  'chat.html',
+  'coming-soon.html',
+
+  // Page hors ligne (obligatoire pour le fallback navigation)
+  OFFLINE_URL,
+
+  // Icônes locales (PWA)
+  'icon.png',
+  'icon-192.png',
+  'icon-maskable.png',
+  'apple-touch-icon.png',
+  'favicon.png',
+  'badge-icon.png',
+
+  // Images opérateurs
   'images.png',
   'images1.png',
   'images2.png',
   'images3.png',
   'images4.png',
-  'images5.png',
-  
-  // Icône
-  'https://cdn-icons-png.flaticon.com/512/3135/3135715.png'
+  'images5.png'
 ];
 
 // ================================================================
 // INSTALLATION
 // ================================================================
 self.addEventListener('install', (event) => {
-  console.log('[Service Worker] Installation...');
-  
+  console.log('[Service Worker] Installation v2...');
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => {
-        console.log('[Service Worker] Mise en cache des fichiers...');
-        return cache.addAll(urlsToCache);
+        // Cache individuel : une ressource manquante ne casse plus
+        // l'installation entière (l'ancien addAll était bloquant).
+        return Promise.allSettled(
+          urlsToCache.map((url) =>
+            cache.add(new Request(url, { cache: 'reload' }))
+          )
+        );
       })
-      .then(() => {
+      .then((results) => {
+        const failed = results.filter((r) => r.status === 'rejected');
+        if (failed.length) {
+          console.warn('[Service Worker]', failed.length, 'ressources non mises en cache');
+        }
         console.log('[Service Worker] Installation terminée');
         return self.skipWaiting();
-      })
-      .catch((error) => {
-        console.error('[Service Worker] Erreur d\'installation:', error);
       })
   );
 });
@@ -72,114 +87,112 @@ self.addEventListener('install', (event) => {
 // ACTIVATION
 // ================================================================
 self.addEventListener('activate', (event) => {
-  console.log('[Service Worker] Activation...');
-  
+  console.log('[Service Worker] Activation v2...');
   event.waitUntil(
     caches.keys()
-      .then((cacheNames) => {
-        return Promise.all(
-          cacheNames.map((cacheName) => {
-            if (cacheName !== CACHE_NAME) {
-              console.log('[Service Worker] Suppression de l\'ancien cache:', cacheName);
+      .then((cacheNames) =>
+        Promise.all(
+          cacheNames
+            .filter((cacheName) => cacheName !== CACHE_NAME)
+            .map((cacheName) => {
+              console.log('[Service Worker] Suppression ancien cache:', cacheName);
               return caches.delete(cacheName);
-            }
-          })
-        );
-      })
-      .then(() => {
-        console.log('[Service Worker] Activation terminée');
-        return self.clients.claim();
-      })
+            })
+        )
+      )
+      .then(() => self.clients.claim())
   );
 });
 
 // ================================================================
-// INTERCEPTION DES REQUÊTES - STRATÉGIE : Cache First
+// INTERCEPTION DES REQUÊTES
 // ================================================================
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // Ignorer les requêtes Firebase (Auth, Firestore)
-  if (url.hostname.includes('firebase') || 
-      url.hostname.includes('googleapis') ||
-      url.hostname.includes('gstatic')) {
-    event.respondWith(fetch(request));
+  // Ignorer le hors-GET (Auth, Firestore, etc. passent direct au réseau)
+  if (request.method !== 'GET') return;
+
+  // Ignorer Firebase / Google (données toujours à jour)
+  if (
+    url.hostname.includes('firebase') ||
+    url.hostname.includes('googleapis') ||
+    url.hostname.includes('gstatic') ||
+    url.hostname.includes('google')
+  ) {
     return;
   }
 
-  // Ignorer les requêtes POST
-  if (request.method !== 'GET') {
-    event.respondWith(fetch(request));
+  // Ignorer la fonction serverless (toujours fraîche)
+  if (url.pathname.startsWith('/api/')) return;
+
+  // Ignorer analytics
+  if (url.pathname.includes('analytics')) return;
+
+  // ── Navigation : Network-First avec fallback hors ligne ──
+  if (request.mode === 'navigate' || request.headers.get('accept')?.includes('text/html')) {
+    event.respondWith(
+      fetch(request)
+        .then((networkResponse) => {
+          const clone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          return networkResponse;
+        })
+        .catch(() =>
+          caches.match(request).then((cached) =>
+            cached || caches.match(OFFLINE_URL)
+          )
+        )
+    );
     return;
   }
 
-  // Ignorer les requêtes analytics
-  if (url.pathname.includes('analytics')) {
-    event.respondWith(fetch(request));
-    return;
-  }
-
-  // Stratégie : Cache First avec fallback réseau
+  // ── Autres ressources : Cache-First avec mise à jour en arrière-plan ──
   event.respondWith(
-    caches.match(request)
-      .then((cachedResponse) => {
-        if (cachedResponse) {
-          // Si la ressource est en cache, la retourner
-          // et mettre à jour le cache en arrière-plan
-          event.waitUntil(
-            fetch(request)
-              .then((networkResponse) => {
-                return caches.open(CACHE_NAME)
-                  .then((cache) => {
-                    cache.put(request, networkResponse.clone());
-                    return networkResponse;
-                  });
-              })
-              .catch(() => {
-                // Ignorer les erreurs réseau en arrière-plan
-              })
-          );
-          return cachedResponse;
-        }
+    caches.match(request).then((cachedResponse) => {
+      if (cachedResponse) {
+        event.waitUntil(
+          fetch(request)
+            .then((networkResponse) => {
+              if (networkResponse && networkResponse.ok) {
+                return caches.open(CACHE_NAME).then((cache) =>
+                  cache.put(request, networkResponse.clone())
+                );
+              }
+            })
+            .catch(() => {})
+        );
+        return cachedResponse;
+      }
 
-        // Si la ressource n'est pas en cache, la chercher sur le réseau
-        return fetch(request)
-          .then((networkResponse) => {
-            // Mettre en cache la réponse pour la prochaine fois
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME)
-              .then((cache) => {
-                cache.put(request, responseClone);
-              });
-            return networkResponse;
+      return fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.ok) {
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return networkResponse;
+        })
+        .catch(() =>
+          new Response('Ressource non disponible hors ligne', {
+            status: 503,
+            statusText: 'Service Unavailable'
           })
-          .catch(() => {
-            // Si hors ligne et pas de cache, retourner la page hors ligne
-            if (request.headers.get('accept').includes('text/html')) {
-              return caches.match(OFFLINE_URL);
-            }
-            // Pour les autres ressources, retourner une erreur
-            return new Response('Ressource non disponible hors ligne', {
-              status: 503,
-              statusText: 'Service Unavailable'
-            });
-          });
-      })
+        );
+    })
   );
 });
 
 // ================================================================
-// GESTION DES NOTIFICATIONS PUSH
+// NOTIFICATIONS PUSH
 // ================================================================
 self.addEventListener('push', (event) => {
-  console.log('[Service Worker] Notification push reçue');
-  
   let data = {
     title: 'ARVEXA',
     body: 'Une nouvelle mise à jour est disponible',
-    icon: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png',
-    badge: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png'
+    icon: 'icon-192.png',
+    badge: 'badge-icon.png'
   };
 
   if (event.data) {
@@ -192,54 +205,39 @@ self.addEventListener('push', (event) => {
 
   const options = {
     body: data.body,
-    icon: data.icon || 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png',
-    badge: data.badge || 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png',
+    icon: data.icon || 'icon-192.png',
+    badge: data.badge || 'badge-icon.png',
     vibrate: [200, 100, 200],
     data: {
       url: data.url || '/index.html'
     },
     actions: [
-      {
-        action: 'open',
-        title: 'Voir',
-        icon: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png'
-      },
-      {
-        action: 'close',
-        title: 'Fermer'
-      }
+      { action: 'open', title: 'Voir', icon: 'icon-192.png' },
+      { action: 'close', title: 'Fermer' }
     ]
   };
 
-  event.waitUntil(
-    self.registration.showNotification(data.title, options)
-  );
+  event.waitUntil(self.registration.showNotification(data.title || 'ARVEXA', options));
 });
 
 // ================================================================
 // CLIC SUR NOTIFICATION
 // ================================================================
 self.addEventListener('notificationclick', (event) => {
-  console.log('[Service Worker] Clic sur notification');
-  
   event.notification.close();
 
-  if (event.action === 'close') {
-    return;
-  }
+  if (event.action === 'close') return;
 
   const url = event.notification.data?.url || '/index.html';
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true })
       .then((clientList) => {
-        // Si une fenêtre est déjà ouverte, la focus
         for (const client of clientList) {
           if (client.url.includes(url) && 'focus' in client) {
             return client.focus();
           }
         }
-        // Sinon, ouvrir une nouvelle fenêtre
         if (clients.openWindow) {
           return clients.openWindow(url);
         }
@@ -248,35 +246,12 @@ self.addEventListener('notificationclick', (event) => {
 });
 
 // ================================================================
-// SYNC EN ARRIÈRE-PLAN
-// ================================================================
-self.addEventListener('sync', (event) => {
-  console.log('[Service Worker] Sync en arrière-plan:', event.tag);
-  
-  if (event.tag === 'sync-transactions') {
-    event.waitUntil(syncTransactions());
-  }
-});
-
-async function syncTransactions() {
-  console.log('[Service Worker] Synchronisation des transactions...');
-  // Ici vous pouvez ajouter la logique de synchronisation
-  // avec IndexedDB et Firestore
-  return Promise.resolve();
-}
-
-// ================================================================
-// MESSAGES DU CLIENT
+// MESSAGES DU CLIENT (mise à jour immédiate du SW)
 // ================================================================
 self.addEventListener('message', (event) => {
-  console.log('[Service Worker] Message reçu:', event.data);
-  
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }
 });
 
-// ================================================================
-// LOGS
-// ================================================================
-console.log('[Service Worker] ARVEXA Service Worker chargé');
+console.log('[Service Worker] ARVEXA Service Worker v2 chargé');

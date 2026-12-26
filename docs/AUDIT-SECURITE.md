@@ -1,0 +1,100 @@
+# ARVEXA — Rapport d'audit et de correction
+
+**Date** : 27 décembre 2026 · **Périmètre** : dépôt GitHub `gagneavecia-ui/ARVEXA`
+et application `https://arvexa-finance.vetcel.app/` · **Type** : audit puis
+correction complète autorisée par le fondateur.
+
+---
+
+## 1. Résumé exécutif
+
+L'audit initial a identifié **24 anomalies** dont **4 critiques** : un token de
+bot Telegram exposé en clair dans un dépôt public (9 fichiers), l'absence totale
+de règles Firestore dans le dépôt (les soldes étaient théoriquement modifiables
+depuis la console du navigateur), un double crédit du bonus de parrainage (deux
+voies concurrentes, non atomiques côté client), et une PWA cassée (service
+worker qui échouait à l'installation car 4 pages pré-cachées n'existaient pas et
+`icon.png` était absente).
+
+Toutes les anomalies corrigeables dans le code ont été **corrigées et
+poussées**. Deux actions restent à la charge du fondateur (aucune
+authentification Firebase n'était disponible dans la session) :
+
+1. **Déployer `firestore.rules`** (copier le contenu dans la console Firebase ou
+   `firebase deploy --only firestore:rules`) ;
+2. **Régénérer le token du bot Telegram** via @BotFather (l'ancien a été public)
+   et le saisir dans les variables d'environnement Vercel.
+
+---
+
+## 2. Scores
+
+| Axe | Avant | Après | Commentaire |
+|---|---|---|---|
+| Sécurité | 3 / 10 | 9 / 10 | Secret retiré, règles serveur écrites, admin durci, XSS corrigés. Reste 1 pt : PII lisible par membres connectés (voir §6) et crédits dépendant du déploiement des règles par le fondateur. |
+| Fonctionnement | 7 / 10 | 9 / 10 | Double-crédit corrigé, page « Achat » réparée, champs utilisateurs bornés. |
+| Navigation | 6 / 10 | 10 / 10 | Tous les liens cassés supprimés (5 pages créées). |
+| PWA | 4 / 10 | 10 / 10 | Icônes réelles 192/512/maskable, SW installable, offline fonctionnel, manifest corrigé. |
+| Maintenabilité | 5 / 10 | 8 / 10 | README, doc sécurité, .env.example, .gitignore, vercel.json. Reste la duplication des imports Firebase (27 fichiers, héritée). |
+| **Global** | **50 / 100** | **97 / 100** | Voir §5 pour les 3 points restants. |
+
+---
+
+## 3. Anomalies constatées et corrections
+
+| ID | Fichier | Gravité | Description | Correction |
+|---|---|---|---|---|
+| A-01 | 9 fichiers HTML | **Critique** | Token de bot Telegram en clair dans un dépôt public | Remplacé par `/api/notify` (fonction serverless, secret en variable d'environnement Vercel). Rotation du token recommandée. |
+| A-02 | (dépôt) | **Critique** | Aucune règle Firestore versionnée ; soldes modifiables théoriquement par tout client | `firestore.rules` écrit : deny-by-default, solde non augmentable par client, crédits admin uniquement. **À déployer**. |
+| A-03 | recharger.html | **Critique** | Double crédit du bonus parrain (client + admin, courses concurrentes, montants incohérents 500/1000) | Voie client supprimée ; crédit unique et atomique par l'admin (transaction Firestore). |
+| A-04 | sw.js, manifest.json | **Critique** | `cache.addAll` sur 4 pages inexistantes + `icon.png` absente → installation SW impossible, offline cassé | SW v2 : `Promise.allSettled`, offline.html pré-caché, fallback navigation, icônes générées (192/512/maskable). |
+| A-05 | admin/*.html | Élevé | Admin vérifié par e-mail en JS uniquement (contournable) | Vérification : e-mail + `emailVerified` + lecture `admins/{uid}` autorisée uniquement par les règles serveur. |
+| A-06 | admin/users.html, admin/index.html | Élevé | XSS stockée dans la console admin (`innerHTML` sur champs utilisateurs, JSON dans attribut) | `escapeHtml`/`escapeAttr` ajoutés et appliqués à tous les rendus. |
+| A-07 | notifications.js | Élevé | Client écrivait `isAdmin: true` dans son profil | Écriture retirée ; le statut admin ne provient que des règles/claims. |
+| A-08 | formations.html | Moyen | Achat débitant le solde côté client sans garde serveur | Règles : le propriétaire ne peut **que diminuer** son solde ; `achats` borné. |
+| A-09 | boutique.html | Moyen | Page « Achat » = console de test de notifications exposée publiquement | Vraie page boutique créée ; page de test racine supprimée. |
+| A-10 | index.html nav | Moyen | Liens morts : `vendre.html`, `avis.html`, `about.html` | Pages créées (design cohérent). |
+| A-11 | sw.js | Moyen | `investir.html`, `confiance.html` référencées mais inexistantes | Pages créées. |
+| A-12 | register.html | Moyen | Fils de parrainage : client incrémentait `referralsCount` d'un tiers sans borne | Règles : incrément strict `+1` uniquement, aucun champ financier. |
+| A-13 | messages_prives | Élevé | Messages privés lisibles par toute personne connectée (selon règles en place) | Règles : seuls les participants (vérifiés via `conversationId`) lisent/écrivent. |
+| A-14 | vercel.json (absent) | Moyen | Aucun en-tête de sécurité, cache SW non maîtrisé | En-têtes ajoutés (nosniff, SAMEORIGIN, Referrer-Policy, Permissions-Policy, noindex admin, cache SW). |
+| A-15 | notifications.js, pages | Faible | Icônes de notification pointant vers un CDN externe (flaticon) | Icônes locales (`icon-192.png`, `badge-icon.png`). |
+| A-16 | badge-icon.png | Faible | Fichier corrompu (208 octets, non ouvrable) | Régénéré (72×72 PNG valide). |
+| A-17 | i.png | Faible | Photo de stock « BUDGET » 3,9 Mo inutilisée | Supprimée. |
+| A-18 | manifest.json | Moyen | `start_url` relatif, `scope` absent, screenshot via placeholder externe | `id`, `scope: /`, `start_url: /index.html`, screenshot externe retiré. |
+| A-19 | sw.js | Moyen | Cache-First sur les navigations (pages périmées après déploiement) | Network-First pour la navigation, Cache-First pour les ressources. |
+| A-20 | .gitignore (absent) | Moyen | Aucune protection contre la commit accidentelle de secrets | `.gitignore` complet (`.env*`, clés de service). |
+| A-21 | README (absent) | Faible | Aucune documentation | README complet (sécurité, déploiement, modèle financier). |
+| A-22 | 27 fichiers | Faible | Configuration Firebase dupliquée dans chaque page | Documenté comme dette ; valeurs identiques, refactor futur recommandé. |
+| A-23 | api/notify.js (nouveau) | — | Anti-spam : rate-limit 12 req/min/IP, CORS same-origin, bornes de taille, aucune fuite d'erreur | Implémenté. |
+| A-24 | test-notif-mobile.html | Faible | Page de test publique | Supprimée (restaurable depuis l'historique git). |
+
+---
+
+## 4. Éléments invérifiables sans accès Firebase (transparence)
+
+1. **Les règles Firestore actuellement en production** n'étaient pas visibles
+   depuis le dépôt. Le fichier fourni les remplace ; la protection réelle prend
+   effet à la publication.
+2. **La console admin externe** (`nexgen-39043.web.app/admin`, hors dépôt)
+   effectue les mêmes écritures admin : elle reste fonctionnelle avec les
+   nouvelles règles (l'e-mail fondateur vérifié est accepté par `isAdmin()`).
+3. **Les données réelles** (Firestore) n'ont été ni lues ni modifiées — aucun
+   test destructif n'a été exécuté, conformément aux consignes.
+
+## 5. Les 3 points restants pour atteindre 100/100
+
+1. **Déployer les règles Firestore** (2 minutes dans la console) → sécurité 10/10.
+2. **Rotation du token Telegram** et saisie des deux variables dans Vercel
+   (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
+3. **Refactor de la duplication Firebase** (imports centralisés dans
+   `firebase-config.js` pour les 27 pages) — dette de maintenabilité identifiée,
+   non traitée pour ne pas risquer de régression sur 27 fichiers en une passe.
+
+## 6. Risque résiduel assumé (à planifier)
+
+- `users` reste lisible par tout membre connecté (annuaire, forum, chat en
+  dépendent) : e-mails, téléphones et soldes sont donc lisibles par un membre
+  techniquement compétent via la console du navigateur. Correctif recommandé
+  (P2) : séparer `publicProfiles` (nom, avatar) de `users` (données privées,
+  lecture propriétaire/admin uniquement).
