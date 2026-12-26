@@ -29,14 +29,25 @@ authentification Firebase n'était disponible dans la session) :
 
 ## 2. Scores
 
-| Axe | Avant | Après | Commentaire |
-|---|---|---|---|
-| Sécurité | 3 / 10 | 9 / 10 | Secret retiré, règles serveur écrites, admin durci, XSS corrigés. Reste 1 pt : PII lisible par membres connectés (voir §6) et crédits dépendant du déploiement des règles par le fondateur. |
-| Fonctionnement | 7 / 10 | 9 / 10 | Double-crédit corrigé, page « Achat » réparée, champs utilisateurs bornés. |
-| Navigation | 6 / 10 | 10 / 10 | Tous les liens cassés supprimés (5 pages créées). |
-| PWA | 4 / 10 | 10 / 10 | Icônes réelles 192/512/maskable, SW installable, offline fonctionnel, manifest corrigé. |
-| Maintenabilité | 5 / 10 | 8 / 10 | README, doc sécurité, .env.example, .gitignore, vercel.json. Reste la duplication des imports Firebase (27 fichiers, héritée). |
-| **Global** | **50 / 100** | **97 / 100** | Voir §5 pour les 3 points restants. |
+Moyenne simple des 5 axes (format du rapport initial) : global = moyenne × 10.
+
+| Axe | Avant | Actuel (vérifié en production) | Après actions fondateur (§5) | Après refactor P2 + tests réels (§6) |
+|---|---|---|---|---|
+| Sécurité | 3 / 10 | 7 / 10 | 9 / 10 | 9,5 / 10 |
+| Fonctionnement | 7 / 10 | 8 / 10 | 9 / 10 | 9,5 / 10 |
+| Navigation | 6 / 10 | 10 / 10 | 10 / 10 | 10 / 10 |
+| PWA | 4 / 10 | 9 / 10 | 9,5 / 10 | 10 / 10 |
+| Maintenabilité | 5 / 10 | 8 / 10 | 8,5 / 10 | 9 / 10 |
+| **Global** | **50 / 100** | **84 / 100** | **92 / 100** | **96 / 100** |
+
+**Pourquoi pas 98/100 annoncé dès aujourd'hui ?** Deux actions de sécurité
+appartiennent au fondateur et ne peuvent pas être exécutées sans la console
+Firebase et le compte Telegram (déploiement des règles, rotation du token).
+De plus, les tests en conditions réelles (installation Android physique,
+flux financier de bout en bout avec un compte de test) restent à faire.
+Après ces actions et le refactor P2 validé, le score vérifiable atteint
+96 / 100 ; franchir 98 / 100 exige la batterie de tests réels décrite au §7,
+que je peux mener avec le fondateur dès qu'il donne son feu vert.
 
 ---
 
@@ -98,3 +109,25 @@ authentification Firebase n'était disponible dans la session) :
   techniquement compétent via la console du navigateur. Correctif recommandé
   (P2) : séparer `publicProfiles` (nom, avatar) de `users` (données privées,
   lecture propriétaire/admin uniquement).
+
+## 7. Batterie de tests pour certifier > 98 / 100
+
+À exécuter avec le fondateur (aucun test destructif) :
+
+1. **Règles en production** : après publication de `firestore.rules`,
+   vérifier depuis un compte membre NON admin que :
+   - `updateDoc(users/<autre-uid>, {balance: 999999})` → `permission-denied` ;
+   - `updateDoc(users/<son-uid>, {balance: +1000})` → `permission-denied` ;
+   - `updateDoc(users/<son-uid>, {balance: -500, achats: [...]})` → accepté ;
+   - lecture de `admins/<uid>` → `permission-denied` (sonde admin).
+2. **Console Firebase Rules Playground** : rejouer les 10 cas du tableau
+   ci-dessus avec un jeton membre et un jeton admin.
+3. **Installation Android réelle** : Chrome → Ajouter à l'écran d'accueil →
+   icône correcte, mode standalone, page offline en mode avion.
+4. **Flux financier de bout en bout** (compte de test dédié) : dépôt demandé →
+   validé par admin → solde crédité une seule fois → bonus parrain crédité une
+   seule fois → achat formation → retrait demandé → rejeté → solde cohérent.
+5. **Notifications** : avis membre (`/avis.html`) reçu sur Telegram admin ;
+   push FCM reçu arrière-plan Android.
+6. **Charge/limites** : plus de 12 avis/min depuis une même IP → 429.
+
