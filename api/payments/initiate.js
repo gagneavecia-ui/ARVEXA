@@ -41,7 +41,7 @@ function makeTransactionId(uid) {
 }
 
 function baseUrlOf(req) {
-  const host = req.headers['x-forwarded-host'] || req.headers.host || 'arvexa-money.vercel.app';
+  const host = req.headers['x-forwarded-host'] || req.headers.host || 'arvexa-finance.vercel.app';
   const proto = req.headers['x-forwarded-proto'] || 'https';
   return `${proto}://${host}`;
 }

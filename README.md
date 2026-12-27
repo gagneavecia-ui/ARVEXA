@@ -87,8 +87,8 @@ Copier `.env.example` vers `.env.local` pour le développement de la fonction
    Variables) : `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (Production +
    Preview).
 3. Vérifier après déploiement :
-   - `https://arvexa-money.vercel.app/manifest.json` accessible et valide ;
-   - `https://arvexa-money.vercel.app/sw.js` servie sans cache persistant ;
+   - `https://arvexa-finance.vercel.app/manifest.json` accessible et valide ;
+   - `https://arvexa-finance.vercel.app/sw.js` servie sans cache persistant ;
    - installation PWA sur Android (icônes 192/512 + maskable présentes) ;
    - notification test via `/api/notify` (POST JSON `{title, message}`).
 
