@@ -186,3 +186,49 @@ que je peux mener avec le fondateur dès qu'il donne son feu vert.
 
 ### Secrets Vercel configurés
 `GROQ_API_KEY`, `FIREBASE_SERVICE_ACCOUNT_JSON` (+ Telegram déjà en place).
+
+---
+
+## 8. Correction du 27/12 — domaine de production réel
+
+Le fondateur a confirmé que le **site réel est `https://arvexa-finance.vercel.app`**
+(l'URL `arvexa-finance.vetcel.app` citée au départ comportait une faute de frappe
+« vetcel », d'où l'usage temporaire de `arvexa-money`).
+
+**Vérification faite (API GitHub + Vercel, 27/12)** :
+
+| Domaine | Projet Vercel | Dépôt git | Contenu |
+|---|---|---|---|
+| `arvexa-finance.vercel.app` | `arvexa` | Webtest | Ancien contenu (24/09) — avant correction |
+| `arvexa-money.vercel.app` | `arvex` | ARVEXA | Code corrigé (26/12) |
+
+**Corrections appliquées** :
+1. Le domaine `arvexa-finance.vercel.app` a été **déplacé du projet `arvexa`
+   vers le projet `arvex`** (celui qui déploie le dépôt `ARVEXA` corrigé et qui
+   détient les secrets : `GROQ_API_KEY`, `FIREBASE_SERVICE_ACCOUNT_JSON`,
+   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
+2. `arvexa-money.vercel.app` et `arvexa-gamma.vercel.app` redirigent désormais
+   (HTTP 308) vers `arvexa-finance.vercel.app` : un seul site canonique.
+3. Références de domaine mises à jour : `README.md`, `api/payments/initiate.js`
+   (hôte de repli), présent document.
+
+**Batterie de tests de production sur `https://arvexa-finance.vercel.app/`
+(27/12, résultat 48/48 PASS)** :
+- 28 pages HTML : HTTP 200 (y compris `investir.html`, `confiance.html`,
+  `avis.html`, `vendre.html`, pages admin) ;
+- PWA : `manifest.json` valide (3 icônes), 6 icônes PNG servies, `sw.js` sans
+  cache persistant ;
+- APIs : `/api/chat` 401 sans session, `/api/admin/verify` 401 sans jeton,
+  `/api/payments/initiate` 401 sans session / refuse jeton invalide,
+  `/api/payments/webhook` acquitte sans crédit (comportement voulu),
+  `/api/notify` borné ;
+- En-têtes : nosniff, X-Frame-Options, Referrer-Policy, HSTS ;
+- Redirections 308 des deux anciens domaines vérifiées.
+
+**Reste à la charge du fondateur** :
+- ajouter `CINETPAY_API_KEY` et `CINETPAY_SITE_ID` dans Vercel
+  (projet `arvex`) pour activer le paiement automatique — sans elles, la page
+  Recharger répond proprement « paiement non encore activé » ;
+- déployer `firestore.rules` dans la console Firebase ;
+- régénérer le token Telegram et la clé Groq anciennes (exposées avant
+  correction).
