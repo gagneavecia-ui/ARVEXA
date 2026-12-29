@@ -232,3 +232,96 @@ Le fondateur a confirmé que le **site réel est `https://arvexa-finance.vercel.
 - déployer `firestore.rules` dans la console Firebase ;
 - régénérer le token Telegram et la clé Groq anciennes (exposées avant
   correction).
+
+---
+
+## 9. Session du 27/12 (après-midi) — SasPay, recharge manuelle, Investissement, anti-boucle, VESTORA
+
+### Paiement automatique migré vers SasPay (sk_live fournie par le fondateur)
+- Intégration « checkout hébergé » : `POST https://api.saspay.me/api/v1/checkout-sessions/`
+  (`Authorization: Bearer SASPAY_API_KEY`, `Idempotency-Key = référence`), pays `NE`,
+  devise `XOF`, `success_url`/`cancel_url`/`webhook_url` déduits de la requête.
+- `api/payments/initiate.js` : dépôt créé côté serveur (`depots`, provider `saspay`),
+  borne 3 000–1 000 000 FCFA, multiple de 5, max 2 paiements en attente/jour.
+- `api/payments/verify.js` : re-vérification `GET /checkout-sessions/{id}/status/` puis
+  `/{id}/` (montant réellement payé) avant crédit idempotent.
+- `api/payments/webhook.js` : signature HMAC-SHA256 `{timestamp}.{corps}` (headers
+  `X-Webhook-*`, tolérance 300 s) quand `SASPAY_WEBHOOK_SECRET` est définie ; sans elle,
+  le webhook ne fait que DÉCLENCHER — tout est re-vérifié via l'API SasPay avant crédit.
+- `api/_credit.js` (nouveau) : crédit unique partagé (transaction Firestore, jamais deux
+  crédits), notification utilisateur + alerte Telegram best effort.
+- Variables Vercel (projet `arvex`) : `SASPAY_API_KEY` définie, `SASPAY_WEBHOOK_SECRET`
+  à ajouter par le fondateur (app.saspay.me → Développeurs → Webhooks).
+
+### Recharge manuelle (nouvelle page recharger-manuel.html)
+- `recharger.html` = paiement automatique uniquement, avec en bas : « Vous n'avez pas
+  confiance ? Payer manuellement via WhatsApp » → `recharger-manuel.html`.
+- Page manuelle : design identique, montant + montants rapides, étapes, bouton WhatsApp
+  (contact réel `22798064667` conservé de l'ancien flux) avec message pré-rempli
+  (nom, ID, téléphone, montant, date), demande enregistrée dans `depots`
+  (source `whatsapp_manuel`, statut `en_attente`) pour suivi admin.
+
+### Page Investissement (nouvelle page investissement.html)
+- Style trading : KPI (valeur actuelle, total investi, gains, rendement),
+  courbe Chart.js « Évolution du capital » (recharges confirmées + retraits traités,
+  sélecteur 1 mois / 3 mois / 1 an / tout), projection SIMULATION à taux composé
+  réglable (capital, taux, durée) avec avertissement « aucune promesse de rendement »,
+  objectifs d'épargne, historique des transactions.
+- Liée depuis le menu Accueil (« Mon Investissement ») et la page Profil.
+
+### Déconnexions en boucle — cause racine corrigée
+- **Cause** : `/api/admin/verify` exigeait claim `admin` OU doc `admins/{uid}` —
+  ni l'un ni l'autre n'existaient pour le compte du fondateur → 403 → les pages
+  admin déconnectaient FORCÉMENT l'admin à chaque visite (boucle).
+- **Corrections** :
+  1. `api/_admin.js` : 3ᵉ voie serveur — liste blanche `ADMIN_EMAILS` (Vercel)
+     avec `email_verified` exigé (décision 100 % serveur, jeton signé Firebase) ;
+     `ADMIN_EMAILS=gagneavecia@gmail.com` définie dans Vercel.
+  2. Pages admin : vérification avec 3 tentatives + backoff ; échec transitoire =
+     message + retour SANS déconnexion ; seule une 403 définitive exclut ;
+     `getIdToken(false)` au lieu de `true` ; sonde Firestore `admins/{uid}` retirée
+     (les règles refusaient la lecture à l'admin légitime lui-même).
+  3. Pages utilisateur : indicateur « Restauration de votre session… » masqué dès
+     que l'utilisateur revient ; garde anti-double-redirection
+     (`window.__arvRedirect`) sur toutes les pages ; clé VAPID de login.html
+     réharmonisée avec config.js.
+
+### Attaques de cybersécurité (batterie de pentest — 30/30 PASS)
+- Brute-force `/api/admin/verify` : **limite de débit PERSISTANTE Firestore**
+  (nouveau `persistentRateLimit` dans `api/_admin.js`, compteur partagé entre
+  instances serverless, repli mémoire si Firestore indisponible) — 429 vérifié.
+- Anti-spam `/api/notify` : limite persistante — 429 vérifié (12/min/IP).
+- Falsification de webhook (3 payloads forgés avec auto-crédit) : acquittés sans
+  aucun crédit (re-vérification API SasPay obligatoire).
+- XSS / injections sur `ref` : `textContent` partout (aucun innerHTML sur entrée
+  URL) ; injection de référence refusée.
+- CORS : origines étrangères rejetées (403) sur admin verify et payments.
+- Exposition corrigée : `firestore.rules`, `/scripts/*`, `/docs/*`, `README.md`,
+  `package.json` redirigés vers `/` (avant : servis en 200).
+- `.git`, `.env`, `.vercel` : non exposés (404).
+- En-têtes : nosniff, X-Frame-Options, Referrer-Policy, HSTS, Permissions-Policy,
+  noindex admin — tous vérifiés.
+
+### Liens formations / e-books corrigés (cibles inexistantes)
+- `formations.html` : `formation-detail.html?id=` (2×) et `formations/{id}.html` (1×)
+  → `lire-formation.html?id={id}`.
+- `ebooks.html` : `ebooks/{id}.html` → `lire-ebook.html?id={id}`.
+- `index.html` : cartes du carrousel → pages de la formation concernée
+  (`lire-formation.html?id=formation_001` IA, `formation_002` site web).
+- 20 couvertures manquantes générées (`formations/cover-*.png`, `ebooks/cover-*.png`)
+  — fin des placeholders sur les pages publiques.
+
+### Rebranding VESTORA + design
+- Marque : titres, logos (`VEST<span>ORA</span>`), manifest, chatbot, notifications,
+  textes visuels — 39 fichiers. Conservés : clés localStorage (`ARVEXA_*`),
+  URLs (`arvexa-finance.vercel.app`), identifiants techniques.
+- Typographie : base 14 → 15 px (changement subtil demandé).
+- Couleurs : or légèrement plus lumineux (`#C9971A`), texte secondaire contrasté
+  (`#B2ACA2`), dégradés conservés.
+- Page Profil enrichie : grille de statistiques (solde, filleuls, gains, recharges),
+  code de parrainage avec bouton copier, accès « Mon investissement » et « Recharger ».
+
+### Tests finaux (27/12, production arvexa-finance.vercel.app)
+- Suite fonctionnelle : **60/60 PASS** (30 pages, PWA, APIs, en-têtes, redirections,
+  couvertures, marque, liens).
+- Pentest : **30/30 PASS, 0 avertissement**.
