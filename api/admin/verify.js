@@ -14,9 +14,11 @@ const {
   sameOrigin,
   applySecurityHeaders,
   sendJson,
+  persistentRateLimit,
   rateLimit,
   clientIp,
-  verifyIdToken
+  verifyIdToken,
+  getAdmin
 } = require('../_admin.js');
 
 module.exports = async function handler(req, res) {
@@ -43,7 +45,16 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 401, { ok: false, error: 'Authentification requise' });
   }
 
-  if (!rateLimit('adminverify:' + clientIp(req), 60 * 1000, 30)) {
+  // Limite de débit PERSISTANTE (Firestore) : résiste à la répartition
+  // entre instances serverless — le brute-force du jeton admin est
+  // bloqué globalement, pas seulement par instance.
+  const ip = clientIp(req);
+  let db = null;
+  try { db = getAdmin().firestore(); } catch (e) { db = null; }
+  const allowed = db
+    ? await persistentRateLimit(db, 'adminverify:' + ip, 60 * 1000, 20, 'adminverify:mem:' + ip)
+    : rateLimit('adminverify:mem:' + ip, 60 * 1000, 20);
+  if (!allowed) {
     return sendJson(res, 429, { ok: false, error: 'Trop de requêtes' });
   }
 

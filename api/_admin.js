@@ -94,6 +94,38 @@ function clientIp(req) {
   );
 }
 
+// ---------- Limite de débit PERSISTANTE (Firestore) ----------
+// Le limit en mémoire est dilué par les multiples instances serverless
+// (chaque instance a sa propre Map) : un attaquant répartit ses requêtes
+// et contourne la limite. Ici le compteur est stocké dans Firestore —
+// partagé par toutes les instances. Repli : limit en mémoire si Firestore
+// est indisponible (dégradation propre).
+async function persistentRateLimit(db, key, windowMs, maxPerWindow, memoryFallbackKey) {
+  const now = Date.now();
+  try {
+    const ref = db.collection('rate_limits').doc(encodeURIComponent(key).replace(/%.{2}/g, (m) => m).slice(0, 140));
+    let allowed = true;
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const data = snap.exists() ? snap.data() || {} : {};
+      const hits = (data.hits || []).filter((t) => now - t < windowMs);
+      if (hits.length >= maxPerWindow) {
+        allowed = false;
+        return;
+      }
+      hits.push(now);
+      tx.set(ref, { hits: hits.slice(-maxPerWindow), updatedAt: new Date().toISOString() });
+    });
+    return allowed;
+  } catch (e) {
+    if (e && e.code === 'rate_limited') return false;
+    // Transaction échouée pour autre raison (contention réelle → réessai
+    // naturel), ou Firestore indisponible → repli mémoire
+    console.warn('[rate] Firestore indisponible, repli mémoire:', e && e.message);
+    return rateLimit(memoryFallbackKey || key, windowMs, maxPerWindow);
+  }
+}
+
 // ---------- Vérification du jeton Firebase Auth ----------
 // Renvoie { uid, email, admin } ou lève une erreur.
 async function verifyIdToken(bearerToken) {
@@ -131,6 +163,7 @@ module.exports = {
   applySecurityHeaders,
   sendJson,
   rateLimit,
+  persistentRateLimit,
   clientIp,
   verifyIdToken
 };

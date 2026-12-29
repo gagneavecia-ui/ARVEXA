@@ -13,8 +13,10 @@ const MAX_MESSAGE = 3500;
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_MAX_PER_WINDOW = 12;
 
-// Rate limit en mémoire (par instance) — protection anti-spam de base.
-const rateMap = new Map();
+// Rate limit PERSISTANT (Firestore, via api/_admin.js) : les instances
+// serverless partagent le compteur — un attaquant ne peut plus répartir
+// ses requêtes pour contourner la limite. Repli mémoire automatique.
+const { getAdmin, persistentRateLimit } = require('./_admin.js');
 
 function cleanOldEntries(now) {
   for (const [key, arr] of rateMap.entries()) {
@@ -27,7 +29,13 @@ function cleanOldEntries(now) {
   }
 }
 
-function isRateLimited(ip) {
+async function isRateLimited(ip) {
+  let db = null;
+  try { db = getAdmin().firestore(); } catch (e) { db = null; }
+  if (db) {
+    return !(await persistentRateLimit(db, 'notify:' + ip, RATE_WINDOW_MS, RATE_MAX_PER_WINDOW, 'notify:mem:' + ip));
+  }
+  // Repli mémoire (par instance)
   const now = Date.now();
   cleanOldEntries(now);
   const arr = rateMap.get(ip) || [];
@@ -80,7 +88,7 @@ module.exports = async function handler(req, res) {
     (req.headers['x-real-ip'] || '').split(',')[0].trim() ||
     (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
     'inconnu';
-  if (isRateLimited(ip)) {
+  if (await isRateLimited(ip)) {
     return res.status(429).json({ ok: false, error: 'Trop de requêtes, réessayez plus tard' });
   }
 
