@@ -325,3 +325,46 @@ Le fondateur a confirmé que le **site réel est `https://arvexa-finance.vercel.
 - Suite fonctionnelle : **60/60 PASS** (30 pages, PWA, APIs, en-têtes, redirections,
   couvertures, marque, liens).
 - Pentest : **30/30 PASS, 0 avertissement**.
+
+## §9 — Incident 30/12 : sous-domaine détourné par un déploiement CLI (résolu)
+
+### Symptôme signalé
+« Tous les liens des pages ont été cassés » — en production, seule la page d'accueil
+répondait ; les 30 autres pages, `/manifest.json`, `/sw.js` et les fonctions API
+renvoyaient 404.
+
+### Cause racine
+Le 29/12 à 18:43, un déploiement **CLI/upload** (3 déploiements à la minute, depuis un
+dossier local partiel — `index.html` seul retouché) a créé un projet Vercel nommé
+`arvexa-finance`. Vercel a alors **réassigné l'alias `arvexa-finance.vercel.app`** du
+projet complet `arvex` (dépôt GitHub `gagneavecia-ui/ARVEXA`) vers ce nouveau projet
+vide. Le domaine restait « attaché » à `arvex`, mais le routage d'alias pointait
+ailleurs : d'où l'accueil seul (fichier présent dans l'upload partiel) et 404 partout
+ailleurs.
+
+### Correctifs appliqués (30/12)
+1. Projet parasite renommé `vestora-upload-29-12` (réversible, contenu conservé) —
+   ses futurs `vercel deploy` resteront liés à ce projet sans re-voler le domaine.
+2. Alias supprimé du projet parasite et réassigné au déploiement de production
+   `arvex` (API Vercel `/v2/deployments/{uid}/aliases`).
+3. Portage de la retouche locale du fondateur dans le dépôt (commit `5280651`) :
+   - `<title>VESTORA Finance — Construisez votre avenir financier</title>` sur
+     `index.html` + titres `VESTORA — …` sur les 21 autres pages qui en étaient dépourvues ;
+   - loader d'accueil combiné : masquage dès `readyState === complete` **et** repli 2 s
+     (fonction idempotente `dataLoaded`).
+4. Déploiement automatique git → READY, suite complète réexécutée : **60/60 PASS**.
+
+### Vérifications post-correction
+- 31/31 pages HTTP 200 (`about` … `admin/users`, y compris `recharger-manuel` et
+  `investissement`), `manifest.json`, `sw.js`, `config.js`, `icon.png` : 200.
+- APIs toujours protégées : `/api/chat`, `/api/admin/verify`,
+  `/api/payments/initiate` → 401 sans session.
+- Audit exhaustif des liens : **186 liens internes statiques, 0 cassé** ;
+  3 attributs `<img src>` dynamiques (images partagées) inspectés, bénins.
+- Redirections `arvexa-money` et `arvexa-gamma` → 308 vers `arvexa-finance` intactes.
+
+### Prévention
+- Ne jamais lancer `vercel deploy --prod` depuis un dossier non lié au dépôt complet ;
+  le déploiement de référence reste le push Git (`main` → projet `arvex`).
+- Le projet `vestora-upload-29-12` peut être supprimé à tout moment : son contenu
+  (index.html retouché) a été intégralement porté dans le dépôt.
