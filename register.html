@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
-  <meta name="description" content="ARVEXA - Créer votre compte">
+  <meta name="description" content="VESTORA - Créer votre compte">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
@@ -21,7 +21,7 @@
       --primary: #1A3A2A;
       --primary-dark: #0A1A12;
       --primary-light: #2A5A3A;
-      --accent: #B8860B;
+      --accent: #C9971A;
       --accent-dim: rgba(184, 134, 11, 0.08);
       --success: #2D7D5A;
       --bg-dark: #0A0A0A;
@@ -50,7 +50,7 @@
       font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
       background: var(--bg-dark);
       color: var(--text-light);
-      font-size: 14px;
+      font-size: 15px;
       line-height: 1.6;
       min-height: 100vh;
       display: flex;
@@ -898,7 +898,7 @@
 <!-- ===== HEADER ===== -->
 <header class="header">
   <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
-  <a href="index.html" class="logo-text">ARVE<span>XA</span></a>
+  <a href="index.html" class="logo-text">VEST<span>ORA</span></a>
   <div class="header-actions">
     <a href="login.html" class="login-link"><i class="fas fa-sign-in-alt"></i> Connexion</a>
   </div>
@@ -908,7 +908,7 @@
 <main class="container">
   <div class="register-card">
     <div class="register-header">
-      <h1>Rejoindre <span>ARVEXA</span></h1>
+      <h1>Rejoindre <span>VESTORA</span></h1>
       <p>Créez votre compte en quelques secondes</p>
     </div>
 
@@ -1027,7 +1027,7 @@
 
       <!-- COMMENT CONNU (uniforme) -->
       <div class="form-group">
-        <label><i class="fas fa-question-circle" style="color:var(--accent);"></i> Comment avez-vous connu ARVEXA ?</label>
+        <label><i class="fas fa-question-circle" style="color:var(--accent);"></i> Comment avez-vous connu VESTORA ?</label>
         <div class="select-wrapper">
           <i class="fas fa-users icon-left"></i>
           <select id="howKnown">
@@ -1047,7 +1047,7 @@
 
       <!-- Bouton inscription -->
       <button type="submit" class="submit-btn" id="registerBtn">
-        <i class="fas fa-user-plus"></i> Rejoindre ARVEXA
+        <i class="fas fa-user-plus"></i> Rejoindre VESTORA
       </button>
 
       <!-- Divider social -->
@@ -1219,7 +1219,7 @@ function setupOnMessageListener() {
     console.log('[FCM] Message recu en premier plan:', payload);
     var data = payload.data || {};
     var notification = payload.notification || {};
-    var title = notification.title || data.title || 'ARVEXA';
+    var title = notification.title || data.title || 'VESTORA';
     var body = notification.body || data.body || 'Nouvelle notification';
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       navigator.vibrate([200, 100, 200]);
@@ -1639,7 +1639,7 @@ function sendTelegramMessage(message) {
   return fetch('/api/notify', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: 'ARVEXA', message: message })
+    body: JSON.stringify({ title: 'VESTORA', message: message })
   }).then(function(response) {
     return response.json();
   }).then(function(data) {
@@ -1659,16 +1659,16 @@ var newUserMessages = [
     return 'Yo ! On a un nouveau inscrit ! 👋\n\nIl s\'appelle ' + nom + '.\n📧 ' + email + '\n🌍 ' + pays + '\n📢 ' + howKnown + '\n\nBienvenue à lui ! 🎉';
   },
   function(nom, email, pays, howKnown) {
-    return 'Eh djo, nouveau membre sur ARVEXA ! 🔥\n\n' + nom + ' vient de rejoindre l\'aventure.\n📧 ' + email + '\n🌍 ' + pays + '\n📢 ' + howKnown + '\n\nOn lui souhaite la bienvenue ! 🙌';
+    return 'Eh djo, nouveau membre sur VESTORA ! 🔥\n\n' + nom + ' vient de rejoindre l\'aventure.\n📧 ' + email + '\n🌍 ' + pays + '\n📢 ' + howKnown + '\n\nOn lui souhaite la bienvenue ! 🙌';
   },
   function(nom, email, pays, howKnown) {
-    return 'Nouvelle recrue ! 🤝\n\n' + nom + ' s\'est inscrit sur ARVEXA.\n📧 ' + email + '\n🌍 ' + pays + '\n📢 ' + howKnown + '\n\nIl est prêt à démarrer ! 🚀';
+    return 'Nouvelle recrue ! 🤝\n\n' + nom + ' s\'est inscrit sur VESTORA.\n📧 ' + email + '\n🌍 ' + pays + '\n📢 ' + howKnown + '\n\nIl est prêt à démarrer ! 🚀';
   },
   function(nom, email, pays, howKnown) {
-    return 'Ça y est, on a un nouveau ! 😎\n\n' + nom + ' vient de créer son compte.\n📧 ' + email + '\n🌍 ' + pays + '\n📢 ' + howKnown + '\n\nBienvenue dans la famille ARVEXA ! 🏠';
+    return 'Ça y est, on a un nouveau ! 😎\n\n' + nom + ' vient de créer son compte.\n📧 ' + email + '\n🌍 ' + pays + '\n📢 ' + howKnown + '\n\nBienvenue dans la famille VESTORA ! 🏠';
   },
   function(nom, email, pays, howKnown) {
-    return 'Hey patron, nouveau client ! 💼\n\n' + nom + '\n📧 ' + email + '\n🌍 ' + pays + '\n📢 ' + howKnown + '\n\nIl a rejoint ARVEXA, check son profil ! 👀';
+    return 'Hey patron, nouveau client ! 💼\n\n' + nom + '\n📧 ' + email + '\n🌍 ' + pays + '\n📢 ' + howKnown + '\n\nIl a rejoint VESTORA, check son profil ! 👀';
   }
 ];
 
@@ -1906,7 +1906,7 @@ registerForm.addEventListener('submit', function(e) {
     return;
   }
   if (!howKnown) {
-    showMessage('Veuillez indiquer comment vous avez connu ARVEXA.', 'error');
+    showMessage('Veuillez indiquer comment vous avez connu VESTORA.', 'error');
     return;
   }
 
@@ -2036,11 +2036,11 @@ registerForm.addEventListener('submit', function(e) {
       localStorage.setItem('ARVEXA_user_data', JSON.stringify(currentUserData));
 
     sendUserNotification(
-"Bienvenue sur ARVEXA 🎉",
+"Bienvenue sur VESTORA 🎉",
 "Ton compte est maintenant actif. Découvre nos formations et opportunités 🚀"
 );
       
-      showToast('✅ Compte créé avec succès ! Bienvenue sur ARVEXA. 🎉', 'success');
+      showToast('✅ Compte créé avec succès ! Bienvenue sur VESTORA. 🎉', 'success');
       
       setTimeout(function() {
         isRegistering = false;
@@ -2069,7 +2069,7 @@ registerForm.addEventListener('submit', function(e) {
     }
     showMessage(errorMsg, 'error');
     registerBtn.disabled = false;
-    registerBtn.innerHTML = '<i class="fas fa-user-plus"></i> Rejoindre ARVEXA';
+    registerBtn.innerHTML = '<i class="fas fa-user-plus"></i> Rejoindre VESTORA';
   });
 });
 
@@ -2200,11 +2200,11 @@ if (googleBtn) {
   console.log('❌ googleBtn non trouvé');
 }
 
-console.log("🌿 ARVEXA - Page d'inscription chargée (version finale)");
+console.log("🌿 VESTORA - Page d'inscription chargée (version finale)");
 
 // ================================================================
 // SERVICE WORKER - FCM (notifications en arriere-plan)
-// Chemin relatif pour fonctionner sous /ARVEXA/ (GitHub Pages)
+// Chemin relatif pour fonctionner sous /VESTORA/ (GitHub Pages)
 // ================================================================
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './' })

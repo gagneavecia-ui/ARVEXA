@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
-  <meta name="description" content="ARVEXA - Contenu à venir">
+  <meta name="description" content="VESTORA - Contenu à venir">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
@@ -21,7 +21,7 @@
       --primary: #1A3A2A;
       --primary-dark: #0A1A12;
       --primary-light: #2A5A3A;
-      --accent: #B8860B;
+      --accent: #C9971A;
       --accent-dim: rgba(184, 134, 11, 0.08);
       --success: #2D7D5A;
       --bg-dark: #0A0A0A;
@@ -50,7 +50,7 @@
       font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
       background: var(--bg-dark);
       color: var(--text-light);
-      font-size: 14px;
+      font-size: 15px;
       line-height: 1.6;
       min-height: 100vh;
       overflow-x: hidden;
@@ -402,7 +402,7 @@
 <!-- ===== HEADER ===== -->
 <header class="header">
   <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
-  <a href="index.html" class="logo">ARVE<span>XA</span></a>
+  <a href="index.html" class="logo">VEST<span>ORA</span></a>
   <div class="header-placeholder"></div>
 </header>
 
@@ -537,7 +537,7 @@ var auth = getAuth(app);
 var db = getFirestore(app);
 var messaging = getMessaging(app);
 
-var VAPID_KEY = "BJKkMr-LMevY9HePx3vzYqWMILwAV8mxwOdfkbR-PvEu_m7eu309ygioDNLLqW1wRc2b93Irb1svNnLQIpegquk";
+var VAPID_KEY = "BA8jFHMi3fNPkB4iAqib8GJnrq1_8KR2u_PyQjI2q5rp6rzmaGAsZ_aHm7TP1FqvXg4ZhOUBQUrQ6jpEf9qmrlM";
 
 setPersistence(auth, browserLocalPersistence);
 
@@ -599,7 +599,7 @@ function sendTelegramMessage(message) {
   return fetch('/api/notify', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: 'ARVEXA', message: message })
+    body: JSON.stringify({ title: 'VESTORA', message: message })
   }).then(function(response) {
     return response.json();
   }).then(function(data) {
@@ -663,7 +663,7 @@ function getPageConfig() {
       title: 'Formations à <span>venir</span>',
       description: 'Des formations exclusives pour maîtriser la finance et l\'investissement.',
       messageTitle: '🎓 Préparez-vous à apprendre !',
-      messageText: 'Les formations ARVEXA arrivent bientôt. Activez vos notifications pour être informé dès leur lancement.',
+      messageText: 'Les formations VESTORA arrivent bientôt. Activez vos notifications pour être informé dès leur lancement.',
       days: 14,
       type: 'formations'
     },
@@ -679,9 +679,9 @@ function getPageConfig() {
     'vendre': {
       icon: '🏷️',
       title: 'Vendre à <span>venir</span>',
-      description: 'Vendez vos produits et services sur ARVEXA.',
+      description: 'Vendez vos produits et services sur VESTORA.',
       messageTitle: '🏷️ La section Vendre arrive bientôt !',
-      messageText: 'Bientôt, vous pourrez vendre vos produits et services sur ARVEXA. Activez vos notifications.',
+      messageText: 'Bientôt, vous pourrez vendre vos produits et services sur VESTORA. Activez vos notifications.',
       days: 28,
       type: 'vendre'
     }
@@ -803,9 +803,9 @@ var authChecked = false;
 // ANTI-DÉCONNEXION — indicateur de restauration de session
 // ================================================================
 function showSessionRestore() {
-  if (document.getElementById('arvexaRestore')) return;
+  if (document.getElementById('vestoraRestore')) return;
   var el = document.createElement('div');
-  el.id = 'arvexaRestore';
+  el.id = 'vestoraRestore';
   el.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);'
     + 'background:rgba(26,58,42,.92);color:#F5F0E8;font-size:12px;padding:8px 16px;'
     + 'border-radius:999px;z-index:99999;border:1px solid rgba(184,134,11,.25);'
@@ -814,13 +814,14 @@ function showSessionRestore() {
   document.body.appendChild(el);
 }
 function hideSessionRestore() {
-  var el = document.getElementById('arvexaRestore');
+  var el = document.getElementById('vestoraRestore');
   if (el) el.remove();
 }
 
 
 onAuthStateChanged(auth, function(user) {
   if (user) {
+    hideSessionRestore();
     currentUser = user;
     localStorage.setItem('ARVEXA_current_user', user.uid);
     setupFCMNotifications();
@@ -833,6 +834,8 @@ onAuthStateChanged(auth, function(user) {
     // coupées à tort. Grâce étendue + double vérification ci-dessous.
     const savedUid = localStorage.getItem('ARVEXA_current_user');
     const goToLogin = () => {
+      if (window.__arvRedirect) return;
+      window.__arvRedirect = true;
       localStorage.removeItem('ARVEXA_current_user');
       window.location.href = 'login.html?reason=session';
     };
@@ -875,7 +878,7 @@ function init() {
   // Démarrer le compte à rebours
   startCountdown(targetDate);
   
-  console.log('⏳ ARVEXA - ' + config.type + ' disponible dans ' + config.days + ' jours');
+  console.log('⏳ VESTORA - ' + config.type + ' disponible dans ' + config.days + ' jours');
 }
 
 init();
@@ -902,7 +905,7 @@ notifyBtn.addEventListener('click', function() {
   }
 });
 
-console.log('⏳ ARVEXA - Page Coming Soon chargée');
+console.log('⏳ VESTORA - Page Coming Soon chargée');
 </script>
 </body>
 </html>

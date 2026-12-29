@@ -1,5 +1,5 @@
 // ================================================================
-// FIREBASE SERVICE WORKER - Notifications Push ARVEXA
+// FIREBASE SERVICE WORKER - Notifications Push VESTORA
 // ================================================================
 
 importScripts('https://www.gstatic.com/firebasejs/12.12.1/firebase-app-compat.js');
@@ -26,7 +26,7 @@ const messaging = firebase.messaging();
 messaging.onBackgroundMessage((payload) => {
   console.log('📩 [Service Worker] Notification reçue en arrière-plan:', payload);
 
-  const notificationTitle = payload.notification?.title || 'ARVEXA';
+  const notificationTitle = payload.notification?.title || 'VESTORA';
   const notificationBody = payload.notification?.body || 'Nouvelle notification';
   const notificationIcon = payload.notification?.icon || 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png';
   const notificationImage = payload.notification?.image || '';
@@ -99,4 +99,4 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(clients.claim());
 });
 
-console.log('🔔 [Service Worker] ARVEXA Service Worker prêt');
+console.log('🔔 [Service Worker] VESTORA Service Worker prêt');

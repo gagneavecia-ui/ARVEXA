@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
-  <meta name="description" content="ARVEXA - Tous les services">
+  <meta name="description" content="VESTORA - Tous les services">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
@@ -20,7 +20,7 @@
       --primary: #1A3A2A;
       --primary-dark: #0A1A12;
       --primary-light: #2A5A3A;
-      --accent: #B8860B;
+      --accent: #C9971A;
       --accent-dim: rgba(184, 134, 11, 0.08);
       --success: #2D7D5A;
       --bg-dark: #0A0A0A;
@@ -44,7 +44,7 @@
       font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
       background: var(--bg-dark);
       color: var(--text-light);
-      font-size: 14px;
+      font-size: 15px;
       line-height: 1.6;
       min-height: 100vh;
       overflow-x: hidden;
@@ -516,7 +516,7 @@
 
 <header class="header">
   <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
-  <a href="index.html" class="logo">ARVE<span>XA</span></a>
+  <a href="index.html" class="logo">VEST<span>ORA</span></a>
   <span class="notif-badge" id="notifBadge">
     <i class="fas fa-circle"></i> <span id="notifStatusText">🔔</span>
   </span>
@@ -529,7 +529,7 @@
       <i class="fas fa-cogs"></i>
       <span>Services</span>
     </div>
-    <h1 class="hero-title">Tous les <span>services</span> ARVEXA</h1>
+    <h1 class="hero-title">Tous les <span>services</span> VESTORA</h1>
     <p class="hero-description">Découvrez toutes les solutions pour investir, apprendre et gagner de l'argent.</p>
   </div>
 
@@ -571,7 +571,7 @@
   </div>
 
   <footer style="text-align:center;padding:20px;border-top:1px solid rgba(184,134,11,0.03);margin-top:20px;color:var(--text-muted);font-size:10px;opacity:0.4;">
-    <p>&copy; 2026 ARVEXA - Niger Investment & Finance</p>
+    <p>&copy; 2026 VESTORA - Niger Investment & Finance</p>
   </footer>
 
 </main>
@@ -661,7 +661,7 @@ var auth = getAuth(app);
 var db = getFirestore(app);
 var messaging = getMessaging(app);
 
-var VAPID_KEY = "BJKkMr-LMevY9HePx3vzYqWMILwAV8mxwOdfkbR-PvEu_m7eu309ygioDNLLqW1wRc2b93Irb1svNnLQIpegquk";
+var VAPID_KEY = "BA8jFHMi3fNPkB4iAqib8GJnrq1_8KR2u_PyQjI2q5rp6rzmaGAsZ_aHm7TP1FqvXg4ZhOUBQUrQ6jpEf9qmrlM";
 
 setPersistence(auth, browserLocalPersistence);
 
@@ -746,12 +746,12 @@ var DEFAULT_SERVICES = [
   { id: 'service_004', name: 'Épargne', icon: 'fa-piggy-bank', iconClass: 'gold', description: 'Épargnez pour vos projets et objectifs', page: 'epargne.html', isPremium: true, isComing: false, order: 4, createdAt: new Date().toISOString() },
   { id: 'service_005', name: 'Vendre', icon: 'fa-store', iconClass: 'green', description: 'Monétisez vos compétences', page: 'vendre.html', isPremium: true, isComing: false, order: 5, createdAt: new Date().toISOString() },
   { id: 'service_006', name: 'Parrainage', icon: 'fa-users', iconClass: 'gold', description: 'Gagnez jusqu\'à 500 FCFA après le 1er dépôt', page: 'parrainage.html', isPremium: true, isComing: false, order: 6, createdAt: new Date().toISOString() },
-  { id: 'service_007', name: 'Recharger', icon: 'fa-plus-circle', iconClass: 'green', description: 'Alimentez votre compte ARVEXA', page: 'recharger.html', isPremium: false, isComing: false, order: 7, createdAt: new Date().toISOString() },
+  { id: 'service_007', name: 'Recharger', icon: 'fa-plus-circle', iconClass: 'green', description: 'Alimentez votre compte VESTORA', page: 'recharger.html', isPremium: false, isComing: false, order: 7, createdAt: new Date().toISOString() },
   { id: 'service_008', name: 'Retrait', icon: 'fa-arrow-down', iconClass: 'red', description: 'Retirez vos gains en toute sécurité', page: 'retrait.html', isPremium: true, isComing: false, order: 8, createdAt: new Date().toISOString() },
   { id: 'service_009', name: 'Forum', icon: 'fa-comments', iconClass: 'blue', description: 'Échangez avec la communauté', page: 'forum.html', isPremium: true, isComing: false, order: 9, createdAt: new Date().toISOString() },
   { id: 'service_010', name: 'Mon Activité', icon: 'fa-chart-pie', iconClass: 'purple', description: 'Suivez vos performances en temps réel', page: 'activite.html', isPremium: false, isComing: false, order: 10, createdAt: new Date().toISOString() },
-  { id: 'service_011', name: 'Avis', icon: 'fa-star', iconClass: 'gold', description: 'Donnez votre avis sur ARVEXA', page: 'avis.html', isPremium: true, isComing: false, order: 11, createdAt: new Date().toISOString() },
-  { id: 'service_012', name: 'Assistant ARVEXA', icon: 'fa-robot', iconClass: 'teal', description: 'Votre conseiller financier virtuel', page: 'chat.html', isPremium: false, isComing: false, order: 12, createdAt: new Date().toISOString() }
+  { id: 'service_011', name: 'Avis', icon: 'fa-star', iconClass: 'gold', description: 'Donnez votre avis sur VESTORA', page: 'avis.html', isPremium: true, isComing: false, order: 11, createdAt: new Date().toISOString() },
+  { id: 'service_012', name: 'Assistant VESTORA', icon: 'fa-robot', iconClass: 'teal', description: 'Votre conseiller financier virtuel', page: 'chat.html', isPremium: false, isComing: false, order: 12, createdAt: new Date().toISOString() }
 ];
 
 // ================================================================
@@ -949,9 +949,9 @@ var currentUser = null;
 // ANTI-DÉCONNEXION — indicateur de restauration de session
 // ================================================================
 function showSessionRestore() {
-  if (document.getElementById('arvexaRestore')) return;
+  if (document.getElementById('vestoraRestore')) return;
   var el = document.createElement('div');
-  el.id = 'arvexaRestore';
+  el.id = 'vestoraRestore';
   el.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);'
     + 'background:rgba(26,58,42,.92);color:#F5F0E8;font-size:12px;padding:8px 16px;'
     + 'border-radius:999px;z-index:99999;border:1px solid rgba(184,134,11,.25);'
@@ -960,13 +960,14 @@ function showSessionRestore() {
   document.body.appendChild(el);
 }
 function hideSessionRestore() {
-  var el = document.getElementById('arvexaRestore');
+  var el = document.getElementById('vestoraRestore');
   if (el) el.remove();
 }
 
 
 onAuthStateChanged(auth, function(user) {
   if (user) {
+    hideSessionRestore();
     currentUser = user;
     localStorage.setItem('ARVEXA_current_user', user.uid);
     
@@ -994,6 +995,8 @@ onAuthStateChanged(auth, function(user) {
     // coupées à tort. Grâce étendue + double vérification ci-dessous.
     const savedUid = localStorage.getItem('ARVEXA_current_user');
     const goToLogin = () => {
+      if (window.__arvRedirect) return;
+      window.__arvRedirect = true;
       localStorage.removeItem('ARVEXA_current_user');
       window.location.href = 'login.html?reason=session';
     };
@@ -1014,7 +1017,7 @@ onAuthStateChanged(auth, function(user) {
   }
 });
 
-console.log('🛠️ ARVEXA - Page des services chargée (version optimisée)');
+console.log('🛠️ VESTORA - Page des services chargée (version optimisée)');
 </script>
 </body>
 </html>

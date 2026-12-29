@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
-  <meta name="description" content="ARVEXA - Plateforme d'affiliation et de Finance">
+  <meta name="description" content="VESTORA - Plateforme d'affiliation et de Finance">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="ARVEXA">
+  <meta name="apple-mobile-web-app-title" content="VESTORA">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="icon" href="icon.png" type="image/png">
@@ -24,7 +24,7 @@
       --primary: #1A3A2A;
       --primary-dark: #0A1A12;
       --primary-light: #2A5A3A;
-      --accent: #B8860B;
+      --accent: #C9971A;
       --accent-dim: rgba(184, 134, 11, 0.08);
       --success: #2D7D5A;
       --bg-dark: #0A0A0A;
@@ -49,7 +49,7 @@
       font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
       background: var(--bg-dark);
       color: var(--text-light);
-      font-size: 14px;
+      font-size: 15px;
       line-height: 1.6;
       overflow-x: hidden;
       min-height: 100vh;
@@ -722,7 +722,7 @@
 
 <!-- ===== ÉCRAN DE CHARGEMENT ===== -->
 <div id="loadingScreen">
-  <div class="loader-logo">ARVE<span>XA</span></div>
+  <div class="loader-logo">VEST<span>ORA</span></div>
   <div class="loader-spinner"></div>
   <div class="loader-text">Chargement de votre espace...</div>
 </div>
@@ -768,12 +768,13 @@
       <!-- 👤 Compte -->
       <div class="menu-section-title">👤 Compte</div>
       <a href="profil.html" class="menu-link"><i class="fas fa-user"></i> Mon Profil</a>
-      <a href="chat.html" class="menu-link chat-link"><i class="fas fa-robot"></i> Assistant ARVEXA</a>
+      <a href="chat.html" class="menu-link chat-link"><i class="fas fa-robot"></i> Assistant VESTORA</a>
 
       <!-- 💰 Finances -->
       <div class="menu-section-title">💰 Finances</div>
       <a href="recharger.html" class="menu-link"><i class="fas fa-plus-circle"></i> Recharger</a>
       <a href="retrait.html" class="menu-link"><i class="fas fa-arrow-down"></i> Retrait</a>
+      <a href="investissement.html" class="menu-link"><i class="fas fa-chart-line"></i> Mon Investissement</a>
       <a href="activite.html" class="menu-link"><i class="fas fa-chart-pie"></i> Mon Activité</a>
 
       <!-- 📚 Apprentissage -->
@@ -799,14 +800,14 @@
     </nav>
     <div class="menu-footer">
       <a href="#" class="menu-logout" id="menuLogoutBtn"><i class="fas fa-sign-out-alt"></i> Se déconnecter</a>
-      <div class="menu-version">ARVEXA v1.0</div>
+      <div class="menu-version">VESTORA v1.0</div>
     </div>
   </div>
 </div>
 
 <!-- ===== HEADER ===== -->
 <header class="header">
-  <a href="#" class="logo" id="logoLink"><div class="logo-text">ARVE<span>XA</span></div></a>
+  <a href="#" class="logo" id="logoLink"><div class="logo-text">VEST<span>ORA</span></div></a>
   <div class="header-actions">
     <a href="#" class="user-profile" id="userProfileBtn">
       <div class="user-avatar" id="userAvatar">A</div>
@@ -827,7 +828,7 @@
 
   <!-- ===== HERO ===== -->
   <div class="hero-section">
-    <div class="hero-badge"><i class="fas fa-leaf"></i><span>ARVEXA - Affiliation & Finance</span></div>
+    <div class="hero-badge"><i class="fas fa-leaf"></i><span>VESTORA - Affiliation & Finance</span></div>
     <h1 class="hero-title">Construisez votre <span>avenir</span> financier</h1>
     <p class="hero-description">Plateforme d'affiliation conçue pour la croissance durable.</p>
   </div>
@@ -836,7 +837,7 @@
   <div class="dashboard-stats-container">
     <div class="main-stat-card">
       <div class="main-stat-header">
-        <span class="main-stat-label">💰 Portefeuille ARVEXA</span>
+        <span class="main-stat-label">💰 Portefeuille VESTORA</span>
         <a href="recharger.html" class="btn-recharge"><i class="fas fa-plus"></i> Recharger</a>
       </div>
       <div class="main-stat-value" id="statBalance">
@@ -885,7 +886,7 @@
     <a href="formations.html" class="section-link">Voir tout <i class="fas fa-arrow-right"></i></a>
   </div>
   <div class="formations-list-horizontal">
-    <a href="formations.html" class="formation-card-horizontal">
+    <a href="lire-formation.html?id=formation_001" class="formation-card-horizontal">
       <div class="formation-horiz-img-wrap">
         <img src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect fill=%27%231A3A2A%27 width=%27100%27 height=%27100%27/%3E%3Ctext x=%2750%27 y=%2755%27 text-anchor=%27middle%27 font-size=%2740%27 fill=%27%23B8860B%27%3E🤖%3C/text%3E%3C/svg%3E" alt="IA" class="formation-horiz-img" loading="lazy"
              onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect fill=%27%231A3A2A%27 width=%27100%27 height=%27100%27/%3E%3Ctext x=%2750%27 y=%2755%27 text-anchor=%27middle%27 font-size=%2740%27 fill=%27%23B8860B%27%3E🤖%3C/text%3E%3C/svg%3E'">
@@ -900,7 +901,7 @@
         </div>
       </div>
     </a>
-    <a href="formations.html" class="formation-card-horizontal">
+    <a href="lire-formation.html?id=formation_002" class="formation-card-horizontal">
       <div class="formation-horiz-img-wrap">
         <img src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect fill=%27%231A3A2A%27 width=%27100%27 height=%27100%27/%3E%3Ctext x=%2750%27 y=%2755%27 text-anchor=%27middle%27 font-size=%2740%27 fill=%27%23B8860B%27%3E🌐%3C/text%3E%3C/svg%3E" alt="Site web" class="formation-horiz-img" loading="lazy"
              onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect fill=%27%231A3A2A%27 width=%27100%27 height=%27100%27/%3E%3Ctext x=%2750%27 y=%2755%27 text-anchor=%27middle%27 font-size=%2740%27 fill=%27%23B8860B%27%3E🌐%3C/text%3E%3C/svg%3E'">
@@ -983,7 +984,7 @@
 
   <!-- ===== FOOTER ===== -->
   <footer class="footer">
-    <div class="footer-logo">ARVE<span>XA</span></div>
+    <div class="footer-logo">VEST<span>ORA</span></div>
     <div class="footer-text">Plateforme d'affiliation et de finance</div>
     <div class="footer-divider"></div>
     <div class="social-links">
@@ -993,7 +994,7 @@
       <a href="#" class="social-link"><i class="fab fa-instagram"></i></a>
       <a href="#" class="social-link admin-link" id="adminLockBtn" style="display:none;"><i class="fas fa-lock"></i></a>
     </div>
-    <div class="footer-bottom">© 2026 ARVEXA - Affiliation & Finance</div>
+    <div class="footer-bottom">© 2026 VESTORA - Affiliation & Finance</div>
   </footer>
 
 </main>
@@ -1068,7 +1069,7 @@ var DEFAULT_ACTUALITES = [
     id: 'actu_1', 
     badge: '📢 Bienvenue', 
     badgeClass: '', 
-    text: 'Bienvenue sur ARVEXA ! Commencez votre parcours d\'investissement dès aujourd\'hui.', 
+    text: 'Bienvenue sur VESTORA ! Commencez votre parcours d\'investissement dès aujourd\'hui.', 
     timestamp: Date.now() 
   },
   { 
@@ -1096,7 +1097,7 @@ var DEFAULT_ACTUALITES = [
     id: 'actu_5', 
     badge: '✅ Mise à jour', 
     badgeClass: 'update', 
-    text: 'L\'application ARVEXA est désormais plus rapide avec des temps de chargement réduits de 40%.', 
+    text: 'L\'application VESTORA est désormais plus rapide avec des temps de chargement réduits de 40%.', 
     timestamp: Date.now() - 432000000 
   }
 ];
@@ -1749,9 +1750,9 @@ async function initActualites() {
 // ANTI-DÉCONNEXION — indicateur de restauration de session
 // ================================================================
 function showSessionRestore() {
-  if (document.getElementById('arvexaRestore')) return;
+  if (document.getElementById('vestoraRestore')) return;
   var el = document.createElement('div');
-  el.id = 'arvexaRestore';
+  el.id = 'vestoraRestore';
   el.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);'
     + 'background:rgba(26,58,42,.92);color:#F5F0E8;font-size:12px;padding:8px 16px;'
     + 'border-radius:999px;z-index:99999;border:1px solid rgba(184,134,11,.25);'
@@ -1760,13 +1761,14 @@ function showSessionRestore() {
   document.body.appendChild(el);
 }
 function hideSessionRestore() {
-  var el = document.getElementById('arvexaRestore');
+  var el = document.getElementById('vestoraRestore');
   if (el) el.remove();
 }
 
 
 onAuthStateChanged(auth, async function(user) {
   if (user) {
+    hideSessionRestore();
     currentUser = user;
     localStorage.setItem('ARVEXA_current_user', user.uid);
     
@@ -1823,6 +1825,8 @@ onAuthStateChanged(auth, async function(user) {
     //  lent — cause principale des déconnexions involontaires)
     const savedUid = localStorage.getItem('ARVEXA_current_user');
     const goToLogin = () => {
+      if (window.__arvRedirect) return;
+      window.__arvRedirect = true;
       localStorage.removeItem('ARVEXA_current_user');
       window.location.href = 'login.html?reason=session';
     };
@@ -1853,7 +1857,7 @@ onAuthStateChanged(auth, async function(user) {
 document.getElementById('userProfileBtn').addEventListener('click', function(e) { e.preventDefault(); window.location.href = 'profil.html'; });
 document.getElementById('logoLink').addEventListener('click', function(e) { e.preventDefault(); window.location.href = 'index.html'; });
 
-console.debug("🚀 ARVEXA - Page d'accueil optimisée (v4.0)");
+console.debug("🚀 VESTORA - Page d'accueil optimisée (v4.0)");
 console.debug("✅ Solde principal affiché en complet");
 console.debug("✅ Pourcentage basé sur le solde total");
 console.debug("✅ Actualités depuis Firestore avec animation fluide");

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
-  <meta name="description" content="ARVEXA - Programme de parrainage, gagnez 500 FCFA par filleul">
+  <meta name="description" content="VESTORA - Programme de parrainage, gagnez 500 FCFA par filleul">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
@@ -20,7 +20,7 @@
       --primary: #1A3A2A;
       --primary-dark: #0A1A12;
       --primary-light: #2A5A3A;
-      --accent: #B8860B;
+      --accent: #C9971A;
       --accent-dim: rgba(184, 134, 11, 0.08);
       --success: #2D7D5A;
       --bg-dark: #0A0A0A;
@@ -44,7 +44,7 @@
       font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
       background: var(--bg-dark);
       color: var(--text-light);
-      font-size: 14px;
+      font-size: 15px;
       line-height: 1.6;
       min-height: 100vh;
       overflow-x: hidden;
@@ -538,7 +538,7 @@
 
 <header class="header">
   <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
-  <a href="index.html" class="logo">ARVE<span>XA</span></a>
+  <a href="index.html" class="logo">VEST<span>ORA</span></a>
   <span class="notif-badge" id="notifBadge">
     <i class="fas fa-circle"></i> <span id="notifStatusText">🔔</span>
   </span>
@@ -785,7 +785,7 @@ function sendTelegramMessage(message) {
   return fetch('/api/notify', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: 'ARVEXA', message: message })
+    body: JSON.stringify({ title: 'VESTORA', message: message })
   }).then(function(response) {
     return response.json();
   }).then(function(data) {
@@ -929,7 +929,7 @@ function listenToFilleuls(referralCode) {
   createUserNotification(
     currentUser.uid,
     "Nouveau filleul 🎉",
-    "Un nouvel utilisateur vient de rejoindre ARVEXA avec votre code de parrainage.",
+    "Un nouvel utilisateur vient de rejoindre VESTORA avec votre code de parrainage.",
     "referral"
   );
 }
@@ -1067,7 +1067,7 @@ document.getElementById('copyLinkBtn').addEventListener('click', function() {
 document.getElementById('shareWA').addEventListener('click', function() {
   var link = inviteLinkEl.textContent;
   var code = parrainCodeEl.textContent;
-  var text = '🎁 Rejoins ARVEXA ! Gagne 500 FCFA avec mon code : ' + code + '\n🔗 ' + link;
+  var text = '🎁 Rejoins VESTORA ! Gagne 500 FCFA avec mon code : ' + code + '\n🔗 ' + link;
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
 });
 
@@ -1078,13 +1078,13 @@ document.getElementById('shareFB').addEventListener('click', function() {
 
 document.getElementById('shareTwitter').addEventListener('click', function() {
   var link = inviteLinkEl.textContent;
-  var text = '🎁 Rejoins ARVEXA ! Gagne 500 FCFA avec mon code de parrainage !';
+  var text = '🎁 Rejoins VESTORA ! Gagne 500 FCFA avec mon code de parrainage !';
   window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(link), '_blank');
 });
 
 document.getElementById('shareTelegram').addEventListener('click', function() {
   var link = inviteLinkEl.textContent;
-  var text = '🎁 Rejoins ARVEXA ! Gagne 500 FCFA avec mon code !\n🔗 ' + link;
+  var text = '🎁 Rejoins VESTORA ! Gagne 500 FCFA avec mon code !\n🔗 ' + link;
   window.open('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text), '_blank');
 });
 
@@ -1102,7 +1102,7 @@ function setupOnMessageListener() {
     console.log('[FCM] Message recu en premier plan:', payload);
     var data = payload.data || {};
     var notification = payload.notification || {};
-    var title = notification.title || data.title || 'ARVEXA';
+    var title = notification.title || data.title || 'VESTORA';
     var body = notification.body || data.body || 'Nouvelle notification';
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       navigator.vibrate([200, 100, 200]);
@@ -1181,9 +1181,9 @@ var authChecked = false;
 // ANTI-DÉCONNEXION — indicateur de restauration de session
 // ================================================================
 function showSessionRestore() {
-  if (document.getElementById('arvexaRestore')) return;
+  if (document.getElementById('vestoraRestore')) return;
   var el = document.createElement('div');
-  el.id = 'arvexaRestore';
+  el.id = 'vestoraRestore';
   el.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);'
     + 'background:rgba(26,58,42,.92);color:#F5F0E8;font-size:12px;padding:8px 16px;'
     + 'border-radius:999px;z-index:99999;border:1px solid rgba(184,134,11,.25);'
@@ -1192,13 +1192,14 @@ function showSessionRestore() {
   document.body.appendChild(el);
 }
 function hideSessionRestore() {
-  var el = document.getElementById('arvexaRestore');
+  var el = document.getElementById('vestoraRestore');
   if (el) el.remove();
 }
 
 
 onAuthStateChanged(auth, function(user) {
   if (user) {
+    hideSessionRestore();
     currentUser = user;
     localStorage.setItem('ARVEXA_current_user', user.uid);
     
@@ -1220,6 +1221,8 @@ onAuthStateChanged(auth, function(user) {
     // coupées à tort. Grâce étendue + double vérification ci-dessous.
     const savedUid = localStorage.getItem('ARVEXA_current_user');
     const goToLogin = () => {
+      if (window.__arvRedirect) return;
+      window.__arvRedirect = true;
       localStorage.removeItem('ARVEXA_current_user');
       window.location.href = 'login.html?reason=session';
     };
@@ -1240,11 +1243,11 @@ onAuthStateChanged(auth, function(user) {
   }
 });
 
-console.log('👥 ARVEXA - Page Parrainage chargée (version premium)');
+console.log('👥 VESTORA - Page Parrainage chargée (version premium)');
 
 // ================================================================
 // SERVICE WORKER - FCM (notifications en arriere-plan)
-// Chemin relatif pour fonctionner sous /ARVEXA/ (GitHub Pages)
+// Chemin relatif pour fonctionner sous /VESTORA/ (GitHub Pages)
 // ================================================================
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './' })

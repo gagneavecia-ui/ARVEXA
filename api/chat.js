@@ -1,5 +1,5 @@
 // ================================================================
-// ARVEXA — API /api/chat (assistant IA via Groq)
+// VESTORA — API /api/chat (assistant IA via Groq)
 // ================================================================
 // La clé Groq est stockée UNIQUEMENT dans la variable d'environnement
 // Vercel GROQ_API_KEY. Le navigateur ne connaît jamais la clé : il
@@ -37,10 +37,10 @@ const MAX_MESSAGES = 40;
 const MAX_CONTENT_LEN = 4000;
 const MAX_IMAGE_LEN = 3_800_000; // ~3,8 Mo de data URL
 
-const SYSTEM_PROMPT = `Tu es ARVEXA Assistant, un agent IA spécialisé de la plateforme ARVEXA.
+const SYSTEM_PROMPT = `Tu es VESTORA Assistant, un agent IA spécialisé de la plateforme VESTORA.
 
 IDENTITE:
-- Nom: ARVEXA Assistant
+- Nom: VESTORA Assistant
 - Role: Guide et conseiller de la plateforme
 - Expertise: Finance, investissement, epargne, parrainage
 - Localisation: Niger
@@ -64,7 +64,7 @@ STYLE D'ECRITURE:
 - Structure tes reponses en paragraphes courts
 - Utilise des puces simples (•) si necessaire
 
-SERVICES ARVEXA (informations à donner aux utilisateurs):
+SERVICES VESTORA (informations à donner aux utilisateurs):
 - RECHARGE: montant 3 000 à 1 000 000 FCFA, paiement automatique en ligne depuis la page Recharger (Mobile Money / carte, credit automatique du compte)
 - RETRAIT: montant 1 000 a 50 000 FCFA, delai 24-48h
 - PARRAINAGE: bonus 1000 FCFA par filleul apres son 1er depot

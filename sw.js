@@ -1,9 +1,9 @@
 // ================================================================
-// ARVEXA - Service Worker
+// VESTORA - Service Worker
 // Version: 2.0.0 (pré-cache corrigé : uniquement des fichiers existants)
 // ================================================================
 
-const CACHE_NAME = 'arvexa-cache-v2';
+const CACHE_NAME = 'vestora-cache-v3';
 const OFFLINE_URL = 'offline.html';
 
 // ================================================================
@@ -12,6 +12,8 @@ const OFFLINE_URL = 'offline.html';
 const urlsToCache = [
   // Pages principales
   'index.html',
+  'investissement.html',
+  'recharger-manuel.html',
   'login.html',
   'register.html',
   'reset-password.html',
@@ -189,7 +191,7 @@ self.addEventListener('fetch', (event) => {
 // ================================================================
 self.addEventListener('push', (event) => {
   let data = {
-    title: 'ARVEXA',
+    title: 'VESTORA',
     body: 'Une nouvelle mise à jour est disponible',
     icon: 'icon-192.png',
     badge: 'badge-icon.png'
@@ -217,7 +219,7 @@ self.addEventListener('push', (event) => {
     ]
   };
 
-  event.waitUntil(self.registration.showNotification(data.title || 'ARVEXA', options));
+  event.waitUntil(self.registration.showNotification(data.title || 'VESTORA', options));
 });
 
 // ================================================================
@@ -254,4 +256,4 @@ self.addEventListener('message', (event) => {
   }
 });
 
-console.log('[Service Worker] ARVEXA Service Worker v2 chargé');
+console.log('[Service Worker] VESTORA Service Worker v2 chargé');

@@ -1,19 +1,18 @@
 // ================================================================
-// ARVEXA — API /api/payments/initiate (paiement automatique)
+// VESTORA — API /api/payments/initiate (paiement automatique SasPay)
 // ================================================================
 // Le client envoie UNIQUEMENT le montant. Le serveur :
 //   1. vérifie le jeton Firebase (utilisateur réel) ;
 //   2. valide le montant (bornes + multiple de 5, exigence XOF) ;
 //   3. applique la limite de dépôts en attente (anti-spam) ;
 //   4. crée le document depots/{id} (statut en_attente, source paiement_en_ligne) ;
-//   5. initialise la session de paiement chez l'agrégateur (CinetPay)
-//      qui accepte Mobile Money (MTN, Moov, Orange, Airtel, Wave...) et cartes ;
-//   6. renvoie l'URL de paiement hébergée vers laquelle le navigateur
-//      est redirigé. L'opérateur est choisi par l'utilisateur sur la
-//      page de paiement sécurisée — plus aucun moyen manuel ni logo en dur.
+//   5. crée une session de checkout hébergé SasPay (Mobile Money +
+//      cartes, Afrique de l'Ouest) et renvoie l'URL de paiement ;
+//   6. l'utilisateur choisit son opérateur sur la page sécurisée SasPay.
 //
 // Secrets requis (variables Vercel) :
-//   CINETPAY_API_KEY, CINETPAY_SITE_ID
+//   SASPAY_API_KEY            — clé sk_live_... (jamais côté client)
+//   SASPAY_WEBHOOK_SECRET     — recommandé (signature HMAC du webhook)
 //   FIREBASE_SERVICE_ACCOUNT_JSON
 // ================================================================
 
@@ -31,7 +30,7 @@ const {
 const MIN_DEPOSIT = 3000;
 const MAX_DEPOSIT = 1000000;
 const MAX_PENDING_PER_DAY = 2;
-const CINETPAY_PAYMENT_URL = 'https://api-checkout.cinetpay.com/v2/payment';
+const SASPAY_BASE = 'https://api.saspay.me/api/v1';
 
 function makeTransactionId(uid) {
   const ts = Date.now().toString(36).toUpperCase();
@@ -41,23 +40,30 @@ function makeTransactionId(uid) {
 }
 
 function baseUrlOf(req) {
-  const host = req.headers['x-forwarded-host'] || req.headers.host || 'arvexa-finance.vercel.app';
-  const proto = req.headers['x-forwarded-proto'] || 'https';
+  const host = (req.headers['x-forwarded-host'] || req.headers.host || 'arvexa-finance.vercel.app')
+    .split(',')[0].trim();
+  const proto = (req.headers['x-forwarded-proto'] || 'https').split(',')[0].trim();
   return `${proto}://${host}`;
 }
 
-async function callCinetPay(payload, timeoutMs = 20000) {
+async function callSasPay(payload, timeoutMs = 25000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const resp = await fetch(CINETPAY_PAYMENT_URL, {
+    const resp = await fetch(`${SASPAY_BASE}/checkout-sessions/`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.SASPAY_API_KEY || ''}`,
+        'Idempotency-Key': payload.reference
+      },
       body: JSON.stringify(payload),
       signal: controller.signal
     });
-    const data = await resp.json().catch(() => null);
-    return { ok: resp.ok, status: resp.status, data };
+    const text = await resp.text();
+    let data = null;
+    try { data = JSON.parse(text); } catch (e) { data = null; }
+    return { ok: resp.ok, status: resp.status, data, raw: text.slice(0, 300) };
   } finally {
     clearTimeout(timer);
   }
@@ -118,10 +124,9 @@ module.exports = async function handler(req, res) {
     return sendJson(res, 400, { ok: false, error: 'Le montant doit être un multiple de 5 FCFA' });
   }
 
-  const apiKey = process.env.CINETPAY_API_KEY;
-  const siteId = process.env.CINETPAY_SITE_ID;
-  if (!apiKey || !siteId) {
-    console.error('[api/payments/initiate] CINETPAY_API_KEY / CINETPAY_SITE_ID manquants');
+  const apiKey = process.env.SASPAY_API_KEY;
+  if (!apiKey) {
+    console.error('[api/payments/initiate] SASPAY_API_KEY manquante');
     return sendJson(res, 503, {
       ok: false,
       error: "Le paiement automatique n'est pas encore activé. Contactez le support."
@@ -160,13 +165,14 @@ module.exports = async function handler(req, res) {
     const transactionId = makeTransactionId(uid);
     const origin = baseUrlOf(req);
     const userName = user.fullName || `${user.prenom || ''} ${user.nom || ''}`.trim() || 'Membre';
+    const userEmail = (user.email || identity.email || '').slice(0, 120);
 
     // Document depot créé côté serveur (jamais par le client)
     const depotRef = await db.collection('depots').add({
       userId: uid,
       displayId: user.id || user.customerId || '',
       userName,
-      userEmail: user.email || identity.email || '',
+      userEmail,
       userPhone: (user.phone || '').replace(/\D/g, ''),
       userIndicatif: user.indicatif || '+227',
       montant,
@@ -177,42 +183,42 @@ module.exports = async function handler(req, res) {
       type: 'recharge',
       source: 'paiement_en_ligne',
       paymentMethod: 'paiement_en_ligne',
-      provider: 'cinetpay',
+      provider: 'saspay',
       providerTransactionId: transactionId,
+      saspaySessionId: null,
       statutPaiement: 'initie'
     });
 
-    // Initialisation de la session de paiement (agregateur)
-    const payResp = await callCinetPay({
-      apikey: apiKey,
-      site_id: siteId,
-      transaction_id: transactionId,
-      amount: montant,
+    // Session de checkout hébergé SasPay
+    const payload = {
+      amount: String(montant),
       currency: 'XOF',
-      description: `Recharge portefeuille ARVEXA (${montant} FCFA)`,
-      channels: 'ALL',
-      customer_id: uid,
-      customer_name: (user.prenom || userName).slice(0, 50),
-      customer_surname: (user.nom || '').slice(0, 50) || '-',
-      customer_email: (user.email || identity.email || '').slice(0, 100),
-      customer_phone_number: (user.phone || '').replace(/\D/g, '').slice(0, 15) || undefined,
-      notify_url: `${origin}/api/payments/webhook`,
-      return_url: `${origin}/recharger.html?retour=paiement&ref=${encodeURIComponent(transactionId)}`,
-      metadata: depotRef.id
-    });
+      country: 'NE',
+      reference: transactionId,
+      description: `Recharge portefeuille VESTORA (${montant} FCFA)`,
+      customer_name: String(userName).slice(0, 80),
+      customer_email: userEmail || 'membre@vestora.app',
+      success_url: `${origin}/recharger.html?retour=paiement&ref=${encodeURIComponent(transactionId)}`,
+      cancel_url: `${origin}/recharger.html?retour=annule`,
+      webhook_url: `${origin}/api/payments/webhook`
+    };
 
-    const payUrl = payResp.data && payResp.data.data && payResp.data.data.payment_url;
+    const payResp = await callSasPay(payload);
+    const payData = (payResp.data && payResp.data.data) || {};
+    const payUrl = payData.checkout_url || payData.payment_url || payData.url || '';
 
     if (!payResp.ok || !payUrl) {
       // On marque le depot en echec d'initialisation (traçabilité)
       await depotRef.set(
         {
           statutPaiement: 'erreur_init',
-          providerError: (payResp.data && payResp.data.description) || `HTTP ${payResp.status}`
+          providerError: payResp.data
+            ? `HTTP ${payResp.status} — ${(payResp.data.error && payResp.data.error.message) || payResp.raw || ''}`
+            : `HTTP ${payResp.status}`
         },
         { merge: true }
       );
-      console.error('[api/payments/initiate] Réponse agrégateur:', payResp.status, payResp.data);
+      console.error('[api/payments/initiate] Réponse SasPay:', payResp.status, payResp.raw);
       return sendJson(res, 502, {
         ok: false,
         error: "Impossible d'initier le paiement. Réessayez dans quelques instants."
@@ -220,7 +226,10 @@ module.exports = async function handler(req, res) {
     }
 
     await depotRef.set(
-      { statutPaiement: 'redirige', paymentToken: (payResp.data.data.payment_token || '').slice(0, 200) },
+      {
+        statutPaiement: 'redirige',
+        saspaySessionId: (payData.id || '').slice(0, 128)
+      },
       { merge: true }
     );
 
@@ -228,10 +237,13 @@ module.exports = async function handler(req, res) {
       ok: true,
       paymentUrl: payUrl,
       reference: transactionId,
-      depotId: depotRef.id
+      montant
     });
   } catch (err) {
     console.error('[api/payments/initiate] Erreur:', err && err.message);
-    return sendJson(res, 500, { ok: false, error: 'Erreur interne, réessayez' });
+    return sendJson(res, 500, {
+      ok: false,
+      error: 'Erreur serveur. Réessayez dans quelques instants.'
+    });
   }
 };

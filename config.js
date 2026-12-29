@@ -1,5 +1,5 @@
 // ================================================================
-// CONFIGURATION CENTRALISÉE ARVEXA
+// CONFIGURATION CENTRALISÉE VESTORA
 // ================================================================
 
 var APP_CONFIG = {
@@ -18,7 +18,7 @@ var APP_CONFIG = {
   MAX_DEPOSITS_PER_DAY: 2,
 
   // 🏷️ Informations générales
-  APP_NAME: 'ARVEXA',
+  APP_NAME: 'VESTORA',
   APP_VERSION: '1.0.0',
 
   // ============================================================
@@ -101,5 +101,5 @@ if (typeof window !== 'undefined') {
   window.APP_CONFIG = APP_CONFIG;
 }
 
-console.log('📦 ARVEXA - Configuration chargée');
+console.log('📦 VESTORA - Configuration chargée');
 console.log('🔔 FCM VAPID Key:', APP_CONFIG.FCM.VAPID_KEY ? '✅ Configurée' : '❌ Manquante');

@@ -1,10 +1,11 @@
 // ================================================================
-// ARVEXA — API /api/payments/verify (vérification après retour client)
+// VESTORA — API /api/payments/verify (vérification après retour client)
 // ================================================================
 // Quand l'utilisateur revient de la page de paiement, le front demande
 // l'état réel de sa transaction (référence fournie par NOUS). Le serveur
-// re-vérifie auprès de l'agrégateur, puis renvoie le statut du dépôt.
-// Le navigateur ne peut rien falsifier : il n'envoie qu'une référence.
+// re-vérifie auprès de SasPay (statut de session + montant), puis crédite
+// idempotemment. Le navigateur ne peut rien falsifier : il n'envoie qu'une
+// référence.
 // ================================================================
 
 const {
@@ -15,7 +16,26 @@ const {
   verifyIdToken
 } = require('../_admin.js');
 
-const CINETPAY_CHECK_URL = 'https://api-checkout.cinetpay.com/v2/payment/check';
+const { creditValidatedDeposit } = require('../_credit.js');
+
+const SASPAY_BASE = 'https://api.saspay.me/api/v1';
+
+async function saspayGet(path, timeoutMs = 20000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(`${SASPAY_BASE}${path}`, {
+      headers: { Authorization: `Bearer ${process.env.SASPAY_API_KEY || ''}` },
+      signal: controller.signal
+    });
+    const text = await resp.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch (e) { json = null; }
+    return { status: resp.status, json, raw: text.slice(0, 300) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 module.exports = async function handler(req, res) {
   applySecurityHeaders(res);
@@ -67,85 +87,63 @@ module.exports = async function handler(req, res) {
       return sendJson(res, 404, { ok: false, error: 'Transaction introuvable' });
     }
 
-    const dep = depSnap.docs[0].data() || {};
+    const depDoc = depSnap.docs[0];
+    const dep = depDoc.data() || {};
     if (dep.userId !== identity.uid) {
       return sendJson(res, 403, { ok: false, error: 'Transaction non autorisée' });
     }
 
-    // Re-vérification temps réel auprès de l'agrégateur si toujours en attente
+    // Re-vérification temps réel auprès de SasPay si toujours en attente
     let statut = dep.statut || 'en_attente';
-    if (statut === 'en_attente') {
-      const apiKey = process.env.CINETPAY_API_KEY;
-      const siteId = process.env.CINETPAY_SITE_ID;
-      if (apiKey && siteId) {
-        try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 15000);
-          const resp = await fetch(CINETPAY_CHECK_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ apikey: apiKey, site_id: siteId, transaction_id: ref }),
-            signal: controller.signal
-          });
-          clearTimeout(timer);
-          const check = await resp.json().catch(() => null);
-          const status = String(check && check.data && check.data.status || '').toUpperCase();
-          if (status === 'ACCEPTED' && Number(check.data.amount) === Number(dep.montant)) {
-            // Crédit idempotent (même logique que le webhook)
-            const depRef = depSnap.docs[0].ref;
-            const userRef = db.doc(`users/${identity.uid}`);
-            const now = new Date().toISOString();
-            await db.runTransaction(async (tx) => {
-              const depTx = await tx.get(depRef);
-              if (!depTx.exists) return;
-              if ((depTx.data() || {}).statut === 'validé') return;
-              const userTx = await tx.get(userRef);
-              const u = userTx.exists ? userTx.data() || {} : {};
-              tx.update(depRef, {
-                statut: 'validé',
-                statutPaiement: 'confirme',
-                validatedAt: now,
-                validatedBy: 'system:paiement_en_ligne',
-                providerStatus: 'ACCEPTED',
-                providerCheckedAt: now
-              });
-              if (userTx.exists) {
-                tx.update(userRef, {
-                  balance: (u.balance || 0) + Number(dep.montant),
-                  realBalance: (u.realBalance || 0) + Number(dep.montant),
-                  totalDeposits: (u.totalDeposits || 0) + Number(dep.montant),
-                  lastDeposit: now,
-                  hasDeposited: true,
-                  isUnlocked: true
-                });
-              }
+    if (statut === 'en_attente' && process.env.SASPAY_API_KEY && dep.saspaySessionId) {
+      try {
+        const statusRes = await saspayGet(
+          `/checkout-sessions/${encodeURIComponent(dep.saspaySessionId)}/status/`
+        );
+        const s = (statusRes.json && statusRes.json.data) || statusRes.json || {};
+        const sessionStatus = String(s.status || '').toUpperCase();
+        const txStatus = String(s.transaction_status || '').toUpperCase();
+
+        if (sessionStatus === 'SUCCESS' || txStatus === 'SUCCESS' || sessionStatus === 'COMPLETED') {
+          // Montant réellement payé re-vérifié sur le détail de session
+          const detailRes = await saspayGet(
+            `/checkout-sessions/${encodeURIComponent(dep.saspaySessionId)}/`
+          );
+          const d = (detailRes.json && detailRes.json.data) || detailRes.json || {};
+          const paidAmount = Math.round(parseFloat(d.amount || d.charged || '0'));
+          if (paidAmount === Number(dep.montant)) {
+            await creditValidatedDeposit(db, depDoc.ref, dep, {
+              providerStatus: 'SUCCESS',
+              providerMethod: String(d.payment_method || d.network || ''),
+              validatedBy: 'system:saspay_verify'
             });
             statut = 'validé';
-          } else if (['REFUSED', 'CANCELED', 'CANCELLED'].includes(status)) {
-            await depSnap.docs[0].ref.set(
-              { statutPaiement: 'echec', providerStatus: status, providerCheckedAt: new Date().toISOString() },
-              { merge: true }
-            );
-          } else if (status) {
-            await depSnap.docs[0].ref.set(
-              { providerStatus: status, providerCheckedAt: new Date().toISOString() },
-              { merge: true }
-            );
           }
-        } catch (e) {
-          console.error('[api/payments/verify] check agrégateur:', e && e.message);
+        } else if (['FAILED', 'CANCELLED', 'CANCELED', 'EXPIRED'].includes(sessionStatus)) {
+          await depDoc.ref.set(
+            {
+              statutPaiement: 'echec',
+              providerStatus: sessionStatus,
+              providerCheckedAt: new Date().toISOString()
+            },
+            { merge: true }
+          );
+          statut = 'echec';
         }
+      } catch (e) {
+        console.error('[api/payments/verify] re-vérification SasPay:', e && e.message);
       }
     }
 
+    const refreshed = (await depDoc.ref.get()).data() || {};
     return sendJson(res, 200, {
       ok: true,
-      statut,
-      montant: dep.montant || 0,
-      providerStatus: dep.providerStatus || ''
+      statut: refreshed.statut || statut,
+      montant: refreshed.montant || dep.montant,
+      reference: ref
     });
   } catch (err) {
     console.error('[api/payments/verify] Erreur:', err && err.message);
-    return sendJson(res, 500, { ok: false, error: 'Erreur interne' });
+    return sendJson(res, 500, { ok: false, error: 'Erreur serveur' });
   }
 };

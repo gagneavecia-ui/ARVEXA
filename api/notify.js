@@ -1,5 +1,5 @@
 // ================================================================
-// ARVEXA — API /api/notify (fonction serverless Vercel)
+// VESTORA — API /api/notify (fonction serverless Vercel)
 // ================================================================
 // Le token du bot Telegram est stocké UNIQUEMENT dans les variables
 // d'environnement Vercel (TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID).
@@ -107,7 +107,7 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ ok: false, error: 'Corps de requête invalide' });
   }
 
-  const title = safeStr(body.title, MAX_TITLE) || 'ARVEXA';
+  const title = safeStr(body.title, MAX_TITLE) || 'VESTORA';
   const message = safeStr(body.message, MAX_MESSAGE);
   if (!message) {
     return res.status(400).json({ ok: false, error: 'Message invalide' });

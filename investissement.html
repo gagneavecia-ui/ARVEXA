@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <meta name="theme-color" content="#0A0A0A">
+  <meta name="description" content="VESTORA - Suivez l'évolution de vos investissements avec des courbes détaillées">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <title>VESTORA - Mon Investissement</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    /* ===== VESTORA — PAGE INVESTISSEMENT ===== */
+    :root {
+      --bg-dark: #0A0A0A;
+      --bg-card: rgba(20, 20, 20, 0.65);
+      --bg-card-solid: #141414;
+      --text-light: #F5F0E8;
+      --text-dim: #B2ACA2;
+      --text-muted: #6E6960;
+      --accent: #C9971A;
+      --accent-light: #E3BC5F;
+      --green-deep: #1A3A2A;
+      --success: #2FBF71;
+      --danger: #E5484D;
+      --border: rgba(184, 134, 11, 0.14);
+      --radius: 14px;
+      --shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+      --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-light);
+      font-size: 15px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .gradient-bg {
+      position: fixed; inset: 0; z-index: -1;
+      background:
+        radial-gradient(ellipse 90% 45% at 50% -8%, rgba(26,58,42,0.55), transparent 70%),
+        radial-gradient(ellipse 60% 35% at 90% 110%, rgba(184,134,11,0.07), transparent 70%);
+    }
+
+    .loader {
+      position: fixed; inset: 0; z-index: 9999;
+      background: var(--bg-dark);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; transition: opacity 0.4s ease;
+    }
+    .loader.hidden { opacity: 0; pointer-events: none; }
+    .loader-spinner {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 3px solid rgba(184,134,11,0.15); border-top-color: var(--accent);
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text { color: var(--text-muted); font-size: 12.5px; font-weight: 300; }
+
+    /* ===== HEADER ===== */
+    .header {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px;
+      background: rgba(10,10,10,0.82); backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(184,134,11,0.1);
+    }
+    .back-btn {
+      width: 38px; height: 38px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,0.05); color: var(--text-light);
+      text-decoration: none; transition: var(--transition);
+    }
+    .back-btn:active { transform: scale(0.92); background: rgba(255,255,255,0.1); }
+    .logo {
+      font-family: 'Playfair Display', serif; font-size: 19px; font-weight: 700;
+      letter-spacing: 2.5px; color: var(--text-light); text-decoration: none;
+    }
+    .logo span { color: var(--accent); }
+    .notif-badge {
+      font-size: 17px; color: var(--accent);
+    }
+
+    .container {
+      max-width: 640px; margin: 0 auto;
+      padding: 20px 16px 110px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+
+    /* ===== HERO ===== */
+    .hero { padding: 6px 2px 0; }
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 26px; font-weight: 700; line-height: 1.25;
+    }
+    .hero h1 em { font-style: normal; color: var(--accent-light); }
+    .hero p { color: var(--text-dim); font-size: 13.5px; margin-top: 6px; }
+
+    /* ===== KPI GRID ===== */
+    .kpi-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    .kpi {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 15px;
+      backdrop-filter: blur(8px);
+      position: relative; overflow: hidden;
+    }
+    .kpi::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.5;
+    }
+    .kpi-label { font-size: 11.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; display: flex; align-items: center; gap: 6px; }
+    .kpi-value { font-size: 19px; font-weight: 700; margin-top: 7px; letter-spacing: 0.3px; }
+    .kpi-value .unit { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+    .kpi-sub { font-size: 11px; margin-top: 5px; color: var(--text-muted); }
+    .kpi .up { color: var(--success); }
+    .kpi .down { color: var(--danger); }
+    .kpi.neutral { color: var(--text-dim); }
+
+    /* ===== CARTES ===== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      backdrop-filter: blur(8px);
+    }
+    .card-title {
+      font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px;
+      margin-bottom: 14px; color: var(--text-light);
+    }
+    .card-title i { color: var(--accent); }
+
+    /* ===== CHART ===== */
+    .chart-wrap { position: relative; height: 240px; }
+    .range-tabs {
+      display: flex; gap: 6px; margin-bottom: 14px;
+    }
+    .range-tabs button {
+      flex: 1; padding: 8px 0; border-radius: 10px;
+      background: rgba(255,255,255,0.04); border: 1px solid transparent;
+      color: var(--text-dim); font-size: 12px; font-weight: 600;
+      font-family: 'Inter', sans-serif; cursor: pointer; transition: var(--transition);
+    }
+    .range-tabs button.active {
+      background: rgba(184,134,11,0.12); border-color: rgba(184,134,11,0.3); color: var(--accent-light);
+    }
+
+    /* ===== SIMULATION ===== */
+    .sim-controls { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+    .sim-row { display: flex; align-items: center; gap: 12px; }
+    .sim-row label { flex: 0 0 118px; font-size: 12.5px; color: var(--text-dim); }
+    .sim-row input[type="range"] {
+      flex: 1; appearance: none; height: 4px; border-radius: 2px;
+      background: rgba(184,134,11,0.25); outline: none;
+    }
+    .sim-row input[type="range"]::-webkit-slider-thumb {
+      appearance: none; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--accent-light); cursor: pointer;
+      box-shadow: 0 2px 8px rgba(184,134,11,0.4);
+    }
+    .sim-row .sim-val {
+      flex: 0 0 84px; text-align: right; font-weight: 700; font-size: 13px; color: var(--accent-light);
+    }
+    .sim-result {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px;
+    }
+    .sim-box {
+      background: rgba(26,58,42,0.3); border: 1px solid rgba(47,191,113,0.2);
+      border-radius: 12px; padding: 10px 12px;
+    }
+    .sim-box .lbl { font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .sim-box .val { font-size: 16px; font-weight: 700; color: var(--success); margin-top: 4px; }
+    .sim-disclaimer {
+      margin-top: 12px; font-size: 11px; color: var(--text-muted); line-height: 1.55;
+      padding: 10px 12px; border-radius: 10px;
+      background: rgba(229,72,77,0.06); border: 1px solid rgba(229,72,77,0.15);
+    }
+
+    /* ===== OBJECTIFS ===== */
+    .goal-item { padding: 12px 0; border-bottom: 1px solid rgba(184,134,11,0.08); }
+    .goal-item:last-child { border-bottom: none; }
+    .goal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .goal-name { font-size: 13.5px; font-weight: 600; }
+    .goal-status { font-size: 11px; color: var(--text-dim); }
+    .goal-status.done { color: var(--success); }
+    .progress { height: 7px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; }
+    .progress-fill {
+      height: 100%; border-radius: 4px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-light));
+      transition: width 0.6s ease;
+    }
+    .goal-nums { display: flex; justify-content: space-between; margin-top: 7px; font-size: 11.5px; color: var(--text-muted); }
+
+    /* ===== HISTORIQUE ===== */
+    .tx-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid rgba(184,134,11,0.08);
+    }
+    .tx-item:last-child { border-bottom: none; }
+    .tx-icon {
+      width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 14px;
+    }
+    .tx-icon.in { background: rgba(47,191,113,0.12); color: var(--success); }
+    .tx-icon.out { background: rgba(229,72,77,0.12); color: var(--danger); }
+    .tx-info { flex: 1; min-width: 0; }
+    .tx-name { font-size: 13px; font-weight: 600; }
+    .tx-date { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .tx-amount { font-size: 13.5px; font-weight: 700; text-align: right; }
+    .tx-amount.in { color: var(--success); }
+    .tx-amount.out { color: var(--danger); }
+
+    .empty-state {
+      text-align: center; padding: 26px 14px; color: var(--text-dim);
+    }
+    .empty-state i { font-size: 34px; opacity: 0.2; display: block; margin-bottom: 10px; }
+
+    .cta-row { display: flex; gap: 10px; }
+    .btn-cta {
+      flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 14px; border-radius: var(--radius); text-decoration: none;
+      font-weight: 700; font-size: 13.5px; transition: var(--transition);
+    }
+    .btn-cta.gold {
+      background: linear-gradient(135deg, var(--accent), #9A6E09); color: #fff;
+      box-shadow: 0 6px 18px rgba(184,134,11,0.25);
+    }
+    .btn-cta.green {
+      background: rgba(26,58,42,0.5); color: var(--accent-light);
+      border: 1px solid rgba(184,134,11,0.3);
+    }
+    .btn-cta:active { transform: scale(0.98); }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(120px);
+      max-width: 90%; width: 420px; padding: 13px 18px; border-radius: 13px;
+      font-size: 13px; display: flex; gap: 10px; align-items: center;
+      background: #1C1C1C; border: 1px solid rgba(184,134,11,0.25);
+      box-shadow: var(--shadow); z-index: 10000; transition: transform 0.35s ease;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.success i { color: var(--success); }
+    .toast.error i { color: var(--danger); }
+    .toast.warning i { color: #E6A23C; }
+    .toast.info i { color: var(--accent-light); }
+
+    @media (max-width: 400px) {
+      .kpi-value { font-size: 17px; }
+      .hero h1 { font-size: 23px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="gradient-bg"></div>
+
+<div class="loader" id="loader">
+  <div class="loader-spinner"></div>
+  <p class="loader-text">Chargement de votre portefeuille…</p>
+</div>
+
+<div class="toast" id="toast"><i class="fas fa-info-circle" id="toastIcon"></i><span id="toastText"></span></div>
+
+<header class="header">
+  <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
+  <a href="index.html" class="logo">VEST<span>ORA</span></a>
+  <span class="notif-badge"><i class="fas fa-chart-line"></i></span>
+</header>
+
+<main class="container">
+
+  <!-- HERO -->
+  <div class="hero">
+    <h1>Mon <em>Investissement</em></h1>
+    <p>Suivez l'évolution de votre argent dans le temps, comme sur un espace de trading.</p>
+  </div>
+
+  <!-- KPI -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label"><i class="fas fa-wallet"></i> Valeur actuelle</div>
+      <div class="kpi-value" id="kpiValue">— <span class="unit">FCFA</span></div>
+      <div class="kpi-sub" id="kpiValueSub">Solde de votre compte</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label"><i class="fas fa-arrow-down a-to-z"></i><i class="fas fa-arrow-down"></i> Total investi</div>
+      <div class="kpi-value" id="kpiInvested">— <span class="unit">FCFA</span></div>
+      <div class="kpi-sub" id="kpiInvestedSub">Recharges confirmées</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label"><i class="fas fa-seedling"></i> Gains cumulés</div>
+      <div class="kpi-value up" id="kpiGains">— <span class="unit">FCFA</span></div>
+      <div class="kpi-sub" id="kpiGainsSub">Parrainage + activités</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label"><i class="fas fa-percent"></i> Rendement</div>
+      <div class="kpi-value" id="kpiReturn">—</div>
+      <div class="kpi-sub" id="kpiReturnSub">Gains / total investi</div>
+    </div>
+  </div>
+
+  <!-- COURBE D'ÉVOLUTION -->
+  <div class="card">
+    <div class="card-title"><i class="fas fa-chart-line"></i> Évolution de votre capital</div>
+    <div class="range-tabs" id="rangeTabs">
+      <button data-range="30">1 mois</button>
+      <button data-range="90" class="active">3 mois</button>
+      <button data-range="365">1 an</button>
+      <button data-range="0">Tout</button>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="capitalChart"></canvas>
+    </div>
+    <div class="empty-state" id="capitalEmpty" style="display:none;">
+      <i class="fas fa-chart-area"></i>
+      <p>Aucune transaction confirmée pour cette période.</p>
+    </div>
+  </div>
+
+  <!-- SIMULATION -->
+  <div class="card">
+    <div class="card-title"><i class="fas fa-flask"></i> Projection — simulation</div>
+    <div class="sim-controls">
+      <div class="sim-row">
+        <label>Capital de départ</label>
+        <input type="range" id="simCapital" min="3000" max="500000" step="1000" value="30000">
+        <span class="sim-val" id="simCapitalVal">30 000 F</span>
+      </div>
+      <div class="sim-row">
+        <label>Gain mensuel estimé</label>
+        <input type="range" id="simRate" min="0" max="15" step="0.5" value="5">
+        <span class="sim-val" id="simRateVal">5 %</span>
+      </div>
+      <div class="sim-row">
+        <label>Durée</label>
+        <input type="range" id="simMonths" min="1" max="24" step="1" value="12">
+        <span class="sim-val" id="simMonthsVal">12 mois</span>
+      </div>
+    </div>
+    <div class="chart-wrap" style="height:190px;">
+      <canvas id="simChart"></canvas>
+    </div>
+    <div class="sim-result">
+      <div class="sim-box">
+        <div class="lbl">Valeur projetée</div>
+        <div class="val" id="simFinal">—</div>
+      </div>
+      <div class="sim-box">
+        <div class="lbl">Gain projeté</div>
+        <div class="val" id="simGain">—</div>
+      </div>
+    </div>
+    <div class="sim-disclaimer">
+      <i class="fas fa-triangle-exclamation"></i>
+      <strong>Simulation illustrative</strong> — ce graphique est un calcul mathématique
+      composé du taux que vous choisissez. Il ne constitue <strong>en aucun cas une promesse
+      de rendement</strong> : VESTORA ne garantit aucun gain. Les résultats réels dépendent
+      de vos activités (parrainage, ventes, défis).
+    </div>
+  </div>
+
+  <!-- OBJECTIFS D'ÉPARGNE -->
+  <div class="card">
+    <div class="card-title"><i class="fas fa-bullseye"></i> Objectifs d'épargne en cours</div>
+    <div id="goalsList">
+      <div class="empty-state"><i class="fas fa-bullseye"></i><p>Chargement…</p></div>
+    </div>
+    <a href="epargne.html" class="btn-cta green" style="margin-top:12px;">
+      <i class="fas fa-plus"></i> Créer un objectif
+    </a>
+  </div>
+
+  <!-- HISTORIQUE -->
+  <div class="card">
+    <div class="card-title"><i class="fas fa-clock-rotate-left"></i> Dernières transactions</div>
+    <div id="txList">
+      <div class="empty-state"><i class="fas fa-list"></i><p>Chargement…</p></div>
+    </div>
+  </div>
+
+  <!-- ACTIONS -->
+  <div class="cta-row">
+    <a href="recharger.html" class="btn-cta gold"><i class="fas fa-bolt"></i> Investir maintenant</a>
+    <a href="profil.html" class="btn-cta green"><i class="fas fa-user"></i> Mon profil</a>
+  </div>
+
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence
+} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, getDocs, collection, query, where, limit as qLimit
+} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
+
+var firebaseConfig = {
+  apiKey: "AIzaSyBEbYuuUlNCLMBUHClv4UnyownNHw2q3_g",
+  authDomain: "nexgen-39043.firebaseapp.com",
+  projectId: "nexgen-39043",
+  storageBucket: "nexgen-39043.firebasestorage.app",
+  messagingSenderId: "619390144325",
+  appId: "1:619390144325:web:35d96b125501e4e8b1782c",
+  measurementId: "G-HC2Q5DNKDR"
+};
+
+var app = initializeApp(firebaseConfig);
+var auth = getAuth(app);
+var db = getFirestore(app);
+setPersistence(auth, browserLocalPersistence);
+
+var transactions = [];   // { date: Date, montant: +/-, type: 'depot'|'retrait', label }
+var capitalChart = null;
+var simChart = null;
+var currentRange = 90;
+var userInfo = null;
+
+var loader = document.getElementById('loader');
+var toast = document.getElementById('toast');
+var toastText = document.getElementById('toastText');
+var toastIcon = document.getElementById('toastIcon');
+
+function showToast(msg, type) {
+  toastText.textContent = msg;
+  toastIcon.className = 'fas fa-' + ({ success: 'check-circle', error: 'xmark-circle', warning: 'triangle-exclamation' }[type] || 'info-circle');
+  toast.className = 'toast show ' + (type || 'info');
+  setTimeout(function () { toast.classList.remove('show'); }, 3200);
+}
+
+function fmt(n) { return Math.round(n).toLocaleString('fr-FR'); }
+
+// ================================================================
+// CHART : ÉVOLUTION DU CAPITAL
+// ================================================================
+function buildCapitalSeries(days) {
+  var now = new Date();
+  var minDate = days > 0 ? new Date(now.getTime() - days * 86400000) : null;
+
+  var pts = transactions
+    .filter(function (t) { return !minDate || t.date >= minDate; })
+    .sort(function (a, b) { return a.date - b.date; });
+
+  if (pts.length === 0) return null;
+
+  // Cumul des flux (recharges = +, retraits confirmés = −)
+  var labels = [], values = [], cum = 0, prev = 0;
+  var byDay = {};
+  pts.forEach(function (t) {
+    var key = t.date.toISOString().split('T')[0];
+    byDay[key] = (byDay[key] || 0) + t.montant;
+  });
+  var keys = Object.keys(byDay).sort();
+  keys.forEach(function (key) {
+    prev = cum;
+    cum += byDay[key];
+    var d = new Date(key + 'T12:00:00');
+    labels.push(d.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }));
+    values.push(cum);
+  });
+
+  // Point final = valeur actuelle du compte (solde réel)
+  if (userInfo && userInfo.balance !== undefined) {
+    labels.push('Aujourd\u2019hui');
+    values.push(Number(userInfo.balance) || 0);
+  }
+
+  return { labels: labels, values: values };
+}
+
+function renderCapitalChart() {
+  var series = buildCapitalSeries(currentRange);
+  var empty = document.getElementById('capitalEmpty');
+  if (!series || series.values.every(function (v) { return v === 0; })) {
+    empty.style.display = 'block';
+    if (capitalChart) { capitalChart.destroy(); capitalChart = null; }
+    return;
+  }
+  empty.style.display = 'none';
+
+  var ctx = document.getElementById('capitalChart').getContext('2d');
+  if (capitalChart) capitalChart.destroy();
+
+  var grad = ctx.createLinearGradient(0, 0, 0, 240);
+  grad.addColorStop(0, 'rgba(184,134,11,0.35)');
+  grad.addColorStop(1, 'rgba(184,134,11,0.02)');
+
+  capitalChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: series.labels,
+      datasets: [{
+        label: 'Capital',
+        data: series.values,
+        borderColor: '#DEB24C',
+        borderWidth: 2.4,
+        fill: true,
+        backgroundColor: grad,
+        tension: 0.35,
+        pointRadius: series.labels.length > 40 ? 0 : 3.5,
+        pointBackgroundColor: '#DEB24C',
+        pointHoverRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1C1C1C', borderColor: 'rgba(184,134,11,0.3)', borderWidth: 1,
+          titleColor: '#F5F0E8', bodyColor: '#DEB24C',
+          callbacks: { label: function (c) { return fmt(c.parsed.y) + ' FCFA'; } }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: '#6E6960', font: { size: 10.5 }, maxTicksLimit: 8 },
+          border: { display: false }
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: {
+            color: '#6E6960', font: { size: 10.5 },
+            callback: function (v) {
+              if (v >= 1000000) return (v / 1000000) + 'M';
+              if (v >= 1000) return (v / 1000) + 'k';
+              return v;
+            }
+          },
+          border: { display: false }
+        }
+      }
+    }
+  });
+}
+
+document.getElementById('rangeTabs').addEventListener('click', function (e) {
+  var btn = e.target.closest('button');
+  if (!btn) return;
+  this.querySelectorAll('button').forEach(function (b) { b.classList.remove('active'); });
+  btn.classList.add('active');
+  currentRange = Number(btn.dataset.range);
+  renderCapitalChart();
+});
+
+// ================================================================
+// SIMULATION (projection composée)
+// ================================================================
+var simState = { capital: 30000, rate: 5, months: 12 };
+
+function renderSim() {
+  document.getElementById('simCapitalVal').textContent = fmt(simState.capital) + ' F';
+  document.getElementById('simRateVal').textContent = simState.rate + ' %';
+  document.getElementById('simMonthsVal').textContent = simState.months + ' mois';
+
+  var labels = [], values = [];
+  var value = simState.capital;
+  labels.push('Départ');
+  values.push(value);
+  for (var m = 1; m <= simState.months; m++) {
+    value = value * (1 + simState.rate / 100);
+    labels.push('M' + m);
+    values.push(Math.round(value));
+  }
+
+  document.getElementById('simFinal').textContent = fmt(value) + ' F';
+  document.getElementById('simGain').textContent = '+' + fmt(value - simState.capital) + ' F';
+
+  var ctx = document.getElementById('simChart').getContext('2d');
+  if (simChart) simChart.destroy();
+
+  var grad = ctx.createLinearGradient(0, 0, 0, 190);
+  grad.addColorStop(0, 'rgba(47,191,113,0.3)');
+  grad.addColorStop(1, 'rgba(47,191,113,0.02)');
+
+  simChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Projection',
+        data: values,
+        borderColor: '#2FBF71',
+        borderWidth: 2.2,
+        fill: true,
+        backgroundColor: grad,
+        tension: 0.35,
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        pointHoverBackgroundColor: '#2FBF71',
+        borderDash: [6, 3]
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1C1C1C', borderColor: 'rgba(47,191,113,0.3)', borderWidth: 1,
+          titleColor: '#F5F0E8', bodyColor: '#2FBF71',
+          callbacks: { label: function (c) { return fmt(c.parsed.y) + ' FCFA'; } }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#6E6960', font: { size: 10 }, maxTicksLimit: 12 }, border: { display: false } },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: {
+            color: '#6E6960', font: { size: 10 },
+            callback: function (v) { return v >= 1000 ? (v / 1000) + 'k' : v; }
+          },
+          border: { display: false }
+        }
+      }
+    }
+  });
+}
+
+document.getElementById('simCapital').addEventListener('input', function () {
+  simState.capital = Number(this.value); renderSim();
+});
+document.getElementById('simRate').addEventListener('input', function () {
+  simState.rate = Number(this.value); renderSim();
+});
+document.getElementById('simMonths').addEventListener('input', function () {
+  simState.months = Number(this.value); renderSim();
+});
+renderSim();
+
+// ================================================================
+// DONNÉES UTILISATEUR
+// ================================================================
+function toSafeDate(d) {
+  if (!d) return null;
+  if (d.toDate) return d.toDate();
+  var parsed = new Date(d);
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function renderKPIs() {
+  var invested = 0, withdrawn = 0;
+  transactions.forEach(function (t) {
+    if (t.montant > 0) invested += t.montant;
+    else withdrawn += -t.montant;
+  });
+  var balance = userInfo ? Number(userInfo.balance) || 0 : 0;
+  var gains = userInfo
+    ? (Number(userInfo.referralEarnings) || 0) + (Number(userInfo.totalGains) || 0)
+    : 0;
+
+  document.getElementById('kpiValue').innerHTML = fmt(balance) + ' <span class="unit">FCFA</span>';
+  document.getElementById('kpiInvested').innerHTML = fmt(invested) + ' <span class="unit">FCFA</span>';
+  document.getElementById('kpiInvestedSub').textContent =
+    transactions.filter(function (t) { return t.montant > 0; }).length + ' recharge(s) confirmée(s)';
+  document.getElementById('kpiGains').innerHTML = fmt(gains) + ' <span class="unit">FCFA</span>';
+  var ret = invested > 0 ? ((gains / invested) * 100) : 0;
+  var retEl = document.getElementById('kpiReturn');
+  retEl.innerHTML = (ret >= 0 ? '+' : '') + ret.toFixed(1).replace('.', ',') + ' %';
+  retEl.className = 'kpi-value ' + (ret > 0 ? 'up' : (ret < 0 ? 'down' : 'neutral'));
+  document.getElementById('kpiReturnSub').textContent = fmt(withdrawn) + ' F retiré(s)';
+}
+
+function renderTransactions() {
+  var list = document.getElementById('txList');
+  if (transactions.length === 0) {
+    list.innerHTML = '<div class="empty-state"><i class="fas fa-list"></i><p>Aucune transaction pour le moment. Rechargez votre compte pour démarrer.</p></div>';
+    return;
+  }
+  var sorted = transactions.slice().sort(function (a, b) { return b.date - a.date; }).slice(0, 12);
+  var html = '';
+  sorted.forEach(function (t) {
+    var isIn = t.montant > 0;
+    html += '<div class="tx-item">'
+      + '<div class="tx-icon ' + (isIn ? 'in' : 'out') + '"><i class="fas ' + (isIn ? 'fa-arrow-down' : 'fa-arrow-up') + '"></i></div>'
+      + '<div class="tx-info"><div class="tx-name">' + t.label + '</div>'
+      + '<div class="tx-date">' + t.date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' }) + '</div></div>'
+      + '<div class="tx-amount ' + (isIn ? 'in' : 'out') + '">' + (isIn ? '+' : '−') + fmt(Math.abs(t.montant)) + ' F</div>'
+      + '</div>';
+  });
+  list.innerHTML = html;
+}
+
+async function renderGoals(uid) {
+  var list = document.getElementById('goalsList');
+  try {
+    var q = query(collection(db, 'epargnes'), where('userId', '==', uid));
+    var snap = await getDocs(q);
+    if (snap.empty) {
+      list.innerHTML = '<div class="empty-state"><i class="fas fa-bullseye"></i><p>Aucun objectif d\u2019épargne. Créez-en un pour suivre vos projets.</p></div>';
+      return;
+    }
+    var html = '';
+    snap.forEach(function (d) {
+      var g = d.data() || {};
+      var obj = Number(g.objectif) || 0;
+      var cur = Number(g.montantActuel) || 0;
+      var pct = obj > 0 ? Math.min(Math.round((cur / obj) * 100), 100) : 0;
+      var done = g.statut === 'atteint' || pct >= 100;
+      html += '<div class="goal-item">'
+        + '<div class="goal-head"><span class="goal-name">' + (g.nom || 'Objectif') + '</span>'
+        + '<span class="goal-status' + (done ? ' done' : '') + '">' + (done ? '✅ Atteint' : pct + ' %') + '</span></div>'
+        + '<div class="progress"><div class="progress-fill" style="width:' + pct + '%;"></div></div>'
+        + '<div class="goal-nums"><span>' + fmt(cur) + ' F</span><span>objectif : ' + fmt(obj) + ' F</span></div>'
+        + '</div>';
+    });
+    list.innerHTML = html;
+  } catch (e) {
+    console.warn('Épargnes:', e && e.message);
+    list.innerHTML = '<div class="empty-state"><i class="fas fa-bullseye"></i><p>Objectifs indisponibles.</p></div>';
+  }
+}
+
+async function loadData(uid) {
+  try {
+    // Recharges confirmées
+    var depSnap = await getDocs(query(collection(db, 'depots'), where('userId', '==', uid)));
+    depSnap.forEach(function (d) {
+      var dep = d.data() || {};
+      var statut = dep.statut || '';
+      if (statut === 'validé' || statut === 'valide') {
+        var dt = toSafeDate(dep.createdAt || dep.timestamp || dep.date);
+        if (dt) transactions.push({ date: dt, montant: Number(dep.montant) || 0, type: 'depot', label: 'Recharge ' + (dep.source === 'whatsapp_manuel' ? '(manuel)' : '(automatique)') });
+      }
+    });
+
+    // Retraits traités
+    try {
+      var retSnap = await getDocs(query(collection(db, 'retraits'), where('userId', '==', uid)));
+      retSnap.forEach(function (d) {
+        var ret = d.data() || {};
+        var statut = ret.statut || '';
+        if (['validé', 'valide', 'traite', 'traité', 'payé'].indexOf(statut) !== -1) {
+          var dt = toSafeDate(ret.createdAt || ret.timestamp || ret.date);
+          if (dt) transactions.push({ date: dt, montant: -(Number(ret.montant) || 0), type: 'retrait', label: 'Retrait ' + (ret.methode || ret.method || 'Mobile Money') });
+        }
+      });
+    } catch (e) { /* retraits indisponibles */ }
+
+    // Profil utilisateur
+    var userSnap = await getDoc(doc(db, 'users', uid));
+    if (userSnap.exists()) {
+      userInfo = userSnap.data() || {};
+    } else {
+      var cached = localStorage.getItem('ARVEXA_user_data');
+      if (cached) { try { userInfo = JSON.parse(cached); } catch (e) {} }
+    }
+
+    renderKPIs();
+    renderTransactions();
+    renderCapitalChart();
+    renderGoals(uid);
+  } catch (e) {
+    console.error('Chargement:', e);
+    showToast('Certaines données sont indisponibles.', 'warning');
+    renderKPIs();
+    renderTransactions();
+    renderCapitalChart();
+  } finally {
+    setTimeout(function () { loader.classList.add('hidden'); }, 250);
+  }
+}
+
+// ================================================================
+// ANTI-DÉCONNEXION — garde de session robuste
+// ================================================================
+function showSessionRestore() {
+  if (document.getElementById('vestoraRestore')) return;
+  var el = document.createElement('div');
+  el.id = 'vestoraRestore';
+  el.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);'
+    + 'background:rgba(26,58,42,.92);color:#F5F0E8;font-size:12px;padding:8px 16px;'
+    + 'border-radius:999px;z-index:99999;border:1px solid rgba(184,134,11,.25);'
+    + 'box-shadow:0 6px 18px rgba(0,0,0,.4);font-family:Inter,sans-serif;';
+  el.textContent = '\u27f3 Restauration de votre session\u2026';
+  document.body.appendChild(el);
+}
+function hideSessionRestore() {
+  var el = document.getElementById('vestoraRestore');
+  if (el) el.remove();
+}
+
+var authChecked = false;
+
+onAuthStateChanged(auth, function (user) {
+  if (user) {
+    hideSessionRestore();
+    authChecked = true;
+    loadData(user.uid);
+  } else {
+    var savedUid = localStorage.getItem('ARVEXA_current_user');
+    var goToLogin = function () {
+      if (window.__arvRedirect) return;
+      window.__arvRedirect = true;
+      localStorage.removeItem('ARVEXA_current_user');
+      window.location.href = 'login.html?reason=session';
+    };
+    if (savedUid && !authChecked) {
+      showSessionRestore();
+      setTimeout(function () {
+        if (auth.currentUser) { hideSessionRestore(); return; }
+        setTimeout(function () {
+          hideSessionRestore();
+          if (!auth.currentUser) goToLogin();
+        }, 6000);
+      }, 4000);
+    } else if (!authChecked) {
+      goToLogin();
+    }
+    authChecked = true;
+  }
+});
+
+console.log('VESTORA - Page Investissement chargée');
+</script>
+</body>
+</html>

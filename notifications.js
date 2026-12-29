@@ -85,7 +85,7 @@ export function listenForMessages() {
   return onMessage(messaging, (payload) => {
     console.log('📩 Message reçu en premier plan:', payload);
 
-    const title = payload.notification?.title || payload.data?.title || 'ARVEXA';
+    const title = payload.notification?.title || payload.data?.title || 'VESTORA';
     const body = payload.notification?.body || payload.data?.body || '';
     const type = payload.data?.type || 'info';
     const url = payload.data?.url || '/index.html';

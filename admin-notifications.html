@@ -4,12 +4,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ARVEXA - Admin Notifications</title>
+  <title>VESTORA - Admin Notifications</title>
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     :root {
-      --accent: #B8860B;
+      --accent: #C9971A;
       --bg-dark: #0A0A0A;
       --bg-card: rgba(20,20,20,0.7);
       --text-light: #F5F0E8;
@@ -97,7 +97,7 @@
 
 <div class="container">
   <div class="header">
-    <div class="logo">ARVE<span>XA</span></div>
+    <div class="logo">VEST<span>ORA</span></div>
     <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i> Retour</a>
   </div>
 
@@ -208,22 +208,23 @@ function escapeHtml(str) {
 }
 
 async function verifyAdminAccount(user) {
-  const ADMIN_EMAIL = 'gagneavecia@gmail.com';
-  if (!user || user.email !== ADMIN_EMAIL || user.emailVerified !== true) return false;
-  try {
-    // 1) Vérification SERVEUR du jeton (claim admin + révocation)
-    const idToken = await user.getIdToken(true);
-    const resp = await fetch('/api/admin/verify', {
-      method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + idToken }
-    });
-    if (!resp.ok) return false;
-    // 2) Sonde Firestore (admins/{uid}, protégée par les règles)
-    await getDoc(doc(db, 'admins', user.uid));
-    return true;
-  } catch (e) {
-    return false;
+  // Vérification 100 % serveur (/api/admin/verify) avec réessais :
+  // la sonde Firestore admins/{uid} a été retirée (les règles refusent
+  // cette lecture à un compte sans droits → éjections en boucle).
+  if (!user) return false;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const idToken = await user.getIdToken(false);
+      const resp = await fetch('/api/admin/verify', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + idToken }
+      });
+      if (resp.ok) return true;
+      if (resp.status === 403) return false;
+    } catch (e) { /* transitoire → réessai */ }
+    if (attempt < 2) await new Promise((res) => setTimeout(res, 1200 * (attempt + 1)));
   }
+  return false;
 }
 
 let isAdmin = false;

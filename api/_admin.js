@@ -109,6 +109,18 @@ async function verifyIdToken(bearerToken) {
       isAdmin = false;
     }
   }
+  if (!isAdmin && decoded.email_verified === true) {
+    // Liste blanche serveur par e-mail (Vercel ADMIN_EMAILS, séparées par
+    // des virgules). L'e-mail est validé par Firebase Auth (jeton signé +
+    // email_verified) : la décision reste 100 % côté serveur.
+    const allow = (process.env.ADMIN_EMAILS || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    if (allow.includes(String(decoded.email || '').toLowerCase())) {
+      isAdmin = true;
+    }
+  }
   return { uid: decoded.uid, email: decoded.email || '', admin: isAdmin };
 }
 

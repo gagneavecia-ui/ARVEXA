@@ -1,5 +1,5 @@
 {
-  "name": "arvexa-api",
+  "name": "vestora-api",
   "version": "1.0.0",
   "private": true,
   "description": "Fonctions serverless ARVEXA (Vercel) : chat IA Groq, verification admin, paiement automatique, notifications",

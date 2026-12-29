@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <meta name="theme-color" content="#0A0A0A">
+  <meta name="description" content="VESTORA - Rechargez votre portefeuille par paiement manuel via WhatsApp">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <title>VESTORA - Recharge manuelle</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ===== ROOT ===== */
+    :root {
+      --primary: #1A3A2A;
+      --primary-dark: #0A1A12;
+      --primary-light: #2A5A3A;
+      --accent: #C9971A;
+      --accent-bright: #D4A017;
+      --accent-dim: rgba(184, 134, 11, 0.08);
+      --success: #2D7D5A;
+      --danger: #8A3A3A;
+      --bg-dark: #0A0A0A;
+      --bg-surface: #141414;
+      --bg-card: rgba(20, 20, 20, 0.72);
+      --text-light: #F5F0E8;
+      --text-dim: #8A8A7A;
+      --text-muted: #5A5A4A;
+      --card-border: rgba(184, 134, 11, 0.10);
+      --transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+      --shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+      --radius: 18px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-light);
+      font-size: 15px;
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 90px;
+      opacity: 0;
+      animation: pageFadeIn 0.5s ease forwards;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @keyframes pageFadeIn {
+      0% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+
+    /* ===== BACKGROUND ===== */
+    .gradient-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -2;
+      background: radial-gradient(ellipse 45% 32% at 25% 12%, rgba(26, 58, 42, 0.20) 0%, transparent 70%),
+                  radial-gradient(ellipse 35% 28% at 85% 90%, rgba(184, 134, 11, 0.07) 0%, transparent 70%),
+                  linear-gradient(180deg, #0A0A0A 0%, #060606 100%);
+      pointer-events: none;
+    }
+
+    /* ===== HEADER ===== */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 5%;
+      background: rgba(10, 10, 10, 0.92);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid rgba(184, 134, 11, 0.06);
+      width: 100%;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      text-decoration: none;
+      color: var(--text-light);
+      font-size: clamp(16px, 2.5vw, 22px);
+      font-weight: 700;
+      font-family: 'Playfair Display', 'Georgia', serif;
+      letter-spacing: 2px;
+    }
+    .logo span {
+      color: var(--accent);
+      font-style: italic;
+    }
+
+    .back-btn {
+      width: clamp(34px, 4vw, 42px);
+      height: clamp(34px, 4vw, 42px);
+      background: rgba(26, 58, 42, 0.25);
+      border: 1px solid rgba(184, 134, 11, 0.10);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-light);
+      cursor: pointer;
+      text-decoration: none;
+      transition: var(--transition);
+    }
+    .back-btn:hover {
+      background: rgba(26, 58, 42, 0.5);
+      border-color: rgba(184, 134, 11, 0.3);
+    }
+
+    .notif-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-dim);
+      background: rgba(20, 20, 20, 0.6);
+      border: 1px solid rgba(184, 134, 11, 0.08);
+      padding: 7px 12px;
+      border-radius: 999px;
+    }
+
+    /* ===== CONTAINER ===== */
+    .container {
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 22px 5% 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ===== CARTE PORTEFEUILLE ===== */
+    .wallet-card {
+      position: relative;
+      background: linear-gradient(135deg, rgba(26,58,42,0.55) 0%, rgba(10,26,18,0.85) 100%);
+      border: 1px solid rgba(184, 134, 11, 0.18);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .wallet-card::before {
+      content: '';
+      position: absolute;
+      top: -60px;
+      right: -60px;
+      width: 160px;
+      height: 160px;
+      background: radial-gradient(circle, rgba(184,134,11,0.16) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+    .wallet-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+    .wallet-balance {
+      margin-top: 10px;
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(30px, 7vw, 40px);
+      font-weight: 700;
+      color: var(--text-light);
+      letter-spacing: 0.5px;
+    }
+    .wallet-balance .unit {
+      font-size: 0.45em;
+      color: var(--accent);
+      margin-left: 6px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+    .wallet-hint {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ===== CARTES ===== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 22px;
+      backdrop-filter: blur(6px);
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-light);
+      margin-bottom: 16px;
+    }
+    .card-title i { color: var(--accent); }
+
+    /* ===== MONTANT ===== */
+    .amount-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(10, 10, 10, 0.65);
+      border: 1.5px solid rgba(184, 134, 11, 0.14);
+      border-radius: 14px;
+      padding: 6px 18px;
+      transition: var(--transition);
+    }
+    .amount-box:focus-within {
+      border-color: rgba(184, 134, 11, 0.55);
+      box-shadow: 0 0 0 4px rgba(184, 134, 11, 0.07);
+    }
+    .amount-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-light);
+      font-size: clamp(22px, 5.5vw, 30px);
+      font-weight: 700;
+      font-family: 'Inter', sans-serif;
+      padding: 10px 0;
+      min-width: 0;
+      letter-spacing: 1px;
+    }
+    .amount-input::placeholder {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .amount-input::-webkit-outer-spin-button,
+    .amount-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+    }
+    .amount-input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+    .currency-tag {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-dim);
+      border: 1px solid rgba(184, 134, 11, 0.2);
+      padding: 5px 10px;
+      border-radius: 8px;
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .chip {
+      background: rgba(26, 58, 42, 0.30);
+      border: 1px solid rgba(184, 134, 11, 0.10);
+      color: var(--text-dim);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: var(--transition);
+      font-family: 'Inter', sans-serif;
+    }
+    .chip:hover { color: var(--text-light); border-color: rgba(184, 134, 11, 0.35); }
+    .chip.active {
+      background: rgba(184, 134, 11, 0.14);
+      color: var(--accent-bright);
+      border-color: rgba(184, 134, 11, 0.45);
+    }
+
+    .credit-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      font-size: 12.5px;
+      color: var(--text-dim);
+    }
+    .credit-info i { color: var(--success); }
+    .credit-info strong { color: var(--text-light); font-weight: 600; }
+
+    .error-hint {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: #D98B8B;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    .error-hint.visible { display: flex; }
+
+    /* ===== BOUTON PAYER ===== */
+    .pay-btn {
+      position: relative;
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 18px;
+      font-size: 16px;
+      font-weight: 700;
+      font-family: 'Inter', sans-serif;
+      letter-spacing: 0.4px;
+      color: #14100A;
+      background: linear-gradient(135deg, #D4A017 0%, #B8860B 55%, #9A7209 100%);
+      cursor: pointer;
+      transition: var(--transition);
+      box-shadow: 0 8px 24px rgba(184, 134, 11, 0.22);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .pay-btn::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -80%;
+      width: 55%;
+      height: 100%;
+      background: linear-gradient(100deg, transparent, rgba(255,255,255,0.35), transparent);
+      transform: skewX(-20deg);
+      animation: shine 3.2s ease-in-out infinite;
+    }
+    @keyframes shine {
+      0% { left: -80%; }
+      55% { left: 140%; }
+      100% { left: 140%; }
+    }
+    .pay-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 30px rgba(184, 134, 11, 0.32);
+    }
+    .pay-btn:disabled {
+      background: linear-gradient(135deg, #3A3A2E 0%, #2A2A20 100%);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .pay-btn:disabled::after { display: none; }
+
+    .secure-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-dim);
+      line-height: 1.55;
+    }
+    .secure-note i { color: var(--success); margin-top: 2px; }
+    .secure-note strong { color: var(--text-light); font-weight: 600; }
+
+    /* ===== STATUT PAIEMENT (retour agrégateur) ===== */
+    .pay-status {
+      display: none;
+      background: var(--bg-card);
+      border: 1px solid rgba(184, 134, 11, 0.25);
+      border-radius: var(--radius);
+      padding: 22px;
+      text-align: center;
+      backdrop-filter: blur(6px);
+    }
+    .pay-status.show { display: block; }
+    .pay-status .spinner {
+      width: 44px;
+      height: 44px;
+      border: 3.5px solid rgba(184, 134, 11, 0.15);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .pay-status h3 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .pay-status p {
+      font-size: 12.5px;
+      color: var(--text-dim);
+    }
+    .pay-status .ref-line {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      word-break: break-all;
+    }
+    .pay-status.success .spinner { display: none; }
+    .pay-status.success {
+      border-color: rgba(45, 125, 90, 0.45);
+    }
+    .pay-status.success .icon-success {
+      font-size: 40px;
+      color: var(--success);
+      margin-bottom: 10px;
+    }
+
+    /* ===== HISTORIQUE ===== */
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.045);
+    }
+    .history-item:last-child { border-bottom: none; }
+    .history-item .left { display: flex; flex-direction: column; gap: 2px; }
+    .history-item .amount {
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--text-light);
+    }
+    .history-item .date { font-size: 11.5px; color: var(--text-muted); }
+    .status-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .status-badge.pending {
+      background: rgba(212, 160, 23, 0.12);
+      color: var(--accent-bright);
+      border: 1px solid rgba(212, 160, 23, 0.25);
+    }
+    .status-badge.validated {
+      background: rgba(45, 125, 90, 0.14);
+      color: #6BC49A;
+      border: 1px solid rgba(45, 125, 90, 0.3);
+    }
+    .status-badge.rejected {
+      background: rgba(138, 58, 58, 0.14);
+      color: #D98B8B;
+      border: 1px solid rgba(138, 58, 58, 0.3);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 26px 10px;
+      color: var(--text-muted);
+      font-size: 12.5px;
+    }
+    .empty-state i { font-size: 26px; margin-bottom: 8px; display: block; opacity: 0.55; }
+
+    /* ===== BANNIÈRE NOTIFICATIONS ===== */
+    .notif-permission-banner {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: rgba(26, 58, 42, 0.35);
+      border: 1px solid rgba(184, 134, 11, 0.14);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .notif-permission-banner.show { display: flex; }
+    .notif-permission-banner p {
+      font-size: 12.5px;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .notif-permission-banner p i { color: var(--accent); }
+    .btn-enable {
+      background: rgba(184, 134, 11, 0.15);
+      color: var(--accent-bright);
+      border: 1px solid rgba(184, 134, 11, 0.3);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+    .btn-enable:hover { background: rgba(184, 134, 11, 0.28); }
+
+    /* ===== TOAST ===== */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(26, 58, 42, 0.96);
+      color: var(--text-light);
+      padding: 13px 22px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: var(--transition);
+      border: 1px solid rgba(184, 134, 11, 0.2);
+      max-width: 88vw;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .toast.error { border-color: rgba(138, 58, 58, 0.5); background: rgba(80, 30, 30, 0.96); }
+    .toast.warning { border-color: rgba(212, 160, 23, 0.5); }
+    .toast.info { border-color: rgba(42, 90, 58, 0.6); }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 600px) {
+      .container { padding: 18px 4% 26px; }
+      .card { padding: 18px 16px; border-radius: 16px; }
+      .wallet-card { padding: 18px 18px; }
+      .chips { gap: 7px; }
+      .chip { font-size: 11.5px; padding: 7px 12px; }
+      .pay-btn { padding: 16px; font-size: 15px; }
+    }
+
+    @media (min-width: 901px) {
+      .container { max-width: 680px; padding-top: 30px; }
+      .card { padding: 26px 28px; }
+    }
+  
+    /* ===== SPÉCIFIQUE PAIEMENT MANUEL ===== */
+    .manual-steps { list-style: none; padding: 0; margin: 14px 0 0; }
+    .manual-steps li {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 10px 0; border-bottom: 1px solid rgba(184,134,11,0.08);
+      color: var(--text-dim); font-size: 13px; line-height: 1.55;
+    }
+    .manual-steps li:last-child { border-bottom: none; }
+    .manual-steps .num {
+      flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%;
+      background: rgba(184,134,11,0.12); color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 12px; margin-top: 1px;
+    }
+    .btn-whatsapp {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      width: 100%; padding: 15px; border-radius: var(--radius);
+      border: none; cursor: pointer; font-weight: 700; font-size: 15px;
+      font-family: 'Inter', sans-serif; color: #fff;
+      background: linear-gradient(135deg, #1FA855, #128C7E);
+      box-shadow: 0 6px 18px rgba(31,168,85,0.25);
+      transition: var(--transition);
+    }
+    .btn-whatsapp:active { transform: scale(0.98); }
+    .btn-whatsapp:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-auto-link {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 13px; border-radius: var(--radius);
+      border: 1px solid rgba(184,134,11,0.35); background: rgba(184,134,11,0.06);
+      color: var(--accent); font-weight: 600; font-size: 13.5px;
+      text-decoration: none; transition: var(--transition);
+    }
+    .btn-auto-link:active { transform: scale(0.98); background: rgba(184,134,11,0.12); }
+    .trust-note {
+      display: flex; gap: 10px; align-items: flex-start; margin-top: 4px;
+      padding: 12px 14px; border-radius: var(--radius);
+      background: rgba(31,168,85,0.07); border: 1px solid rgba(31,168,85,0.18);
+      color: #9fd4b4; font-size: 12.5px; line-height: 1.55;
+    }
+</style>
+</head>
+<body>
+
+<!-- ===== LOADER ===== -->
+<div class="loader" id="loader">
+  <div class="loader-spinner"></div>
+  <p class="loader-text">Chargement…</p>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast"><i class="fas fa-info-circle"></i><span id="toastText"></span></div>
+
+<!-- ===== BACKGROUND ===== -->
+<div class="gradient-bg"></div>
+
+<!-- ===== HEADER ===== -->
+<header class="header">
+  <a href="recharger.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
+  <a href="index.html" class="logo">VEST<span>ORA</span></a>
+  <span class="notif-badge" id="notifBadge">
+    <i class="fas fa-circle"></i> <span id="notifStatusText">🔔</span>
+  </span>
+</header>
+
+<!-- ===== MAIN ===== -->
+<main class="container">
+
+  <!-- PORTEFEUILLE -->
+  <div class="wallet-card">
+    <div class="wallet-label"><i class="fas fa-wallet"></i> Solde disponible</div>
+    <div class="wallet-balance" id="balanceDisplay">— <span class="unit">FCFA</span></div>
+    <div class="wallet-hint">Crédité par l'administrateur après réception de votre paiement</div>
+  </div>
+
+  <!-- MONTANT -->
+  <div class="card">
+    <div class="card-title"><i class="fas fa-coins"></i> Montant à recharger</div>
+    <div class="amount-box">
+      <input type="number" class="amount-input" id="amountInput" placeholder="0" min="3000" max="1000000" step="100" inputmode="numeric" autocomplete="off">
+      <span class="currency-tag">FCFA</span>
+    </div>
+
+    <div class="chips" id="chipsRow">
+      <button type="button" class="chip" data-amount="3000">3 000</button>
+      <button type="button" class="chip" data-amount="5000">5 000</button>
+      <button type="button" class="chip" data-amount="10000">10 000</button>
+      <button type="button" class="chip" data-amount="25000">25 000</button>
+      <button type="button" class="chip" data-amount="50000">50 000</button>
+      <button type="button" class="chip" data-amount="100000">100 000</button>
+    </div>
+
+    <div class="credit-info">
+      <i class="fas fa-hand-holding-dollar"></i>
+      <span>Montant demandé : <strong id="displayAmount">0 FCFA</strong></span>
+    </div>
+
+    <div class="error-hint" id="amountError">
+      <i class="fas fa-exclamation-circle"></i>
+      <span id="amountErrorText"></span>
+    </div>
+  </div>
+
+  <!-- ÉTAPES -->
+  <div class="card">
+    <div class="card-title"><i class="fas fa-list-check"></i> Comment ça marche ?</div>
+    <ol class="manual-steps">
+      <li><span class="num">1</span><span>Choisissez le montant de votre recharge ci-dessus.</span></li>
+      <li><span class="num">2</span><span>Appuyez sur « Envoyer la demande via WhatsApp » : un message pré-rempli (votre nom, votre ID, votre téléphone et le montant) s'ouvre automatiquement.</span></li>
+      <li><span class="num">3</span><span>Envoyez le message, puis effectuez le transfert Mobile Money au numéro communiqué par le support sur WhatsApp.</span></li>
+      <li><span class="num">4</span><span>L'administrateur reçoit votre paiement et crédite votre compte. Vous recevez une notification dès que c'est fait.</span></li>
+    </ol>
+  </div>
+
+  <!-- ENVOI WHATSAPP -->
+  <div style="display:flex;flex-direction:column;gap:12px;">
+    <button class="btn-whatsapp" id="whatsappBtn" disabled>
+      <i class="fab fa-whatsapp" id="waBtnIcon"></i>
+      <span id="waBtnText">Envoyer la demande via WhatsApp</span>
+    </button>
+
+    <div class="trust-note">
+      <i class="fas fa-circle-info" style="margin-top:2px;"></i>
+      <span>
+        <strong>Vous préférez ne pas utiliser le paiement automatique&nbsp;?</strong>
+        Aucun problème : cette page vous permet de payer <strong>manuellement via WhatsApp</strong>,
+        directement avec l'équipe. La validation est faite par un humain après réception du transfert.
+      </span>
+    </div>
+
+    <a href="recharger.html" class="btn-auto-link">
+      <i class="fas fa-bolt"></i> Revenir au paiement automatique (crédit instantané)
+    </a>
+
+    <div class="secure-note">
+      <i class="fas fa-shield-halved"></i>
+      <span>
+        <strong>Paiement automatique recommandé.</strong>
+        Mobile Money (MTN, Moov, Orange, Airtel, Wave) et cartes — crédit immédiat dès confirmation,
+        sans avoir besoin d'attendre une validation manuelle.
+      </span>
+    </div>
+  </div>
+
+  <!-- NOTIFICATION PERMISSION BANNER -->
+  <div class="notif-permission-banner" id="notifPermissionBanner">
+    <p><i class="fas fa-bell"></i> Activez les notifications pour suivre vos recharges !</p>
+    <button class="btn-enable" id="enableNotifBtn"><i class="fas fa-check"></i> Activer</button>
+  </div>
+
+  <!-- HISTORIQUE -->
+  <div class="card">
+    <div class="card-title" style="margin-bottom:8px;"><i class="fas fa-clock-rotate-left"></i> Historique des recharges</div>
+    <div id="historyList"></div>
+  </div>
+
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, setPersistence, browserLocalPersistence
+} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, getDocs, collection, query, where,
+  orderBy, limit, addDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
+
+var firebaseConfig = {
+  apiKey: "AIzaSyBEbYuuUlNCLMBUHClv4UnyownNHw2q3_g",
+  authDomain: "nexgen-39043.firebaseapp.com",
+  projectId: "nexgen-39043",
+  storageBucket: "nexgen-39043.firebasestorage.app",
+  messagingSenderId: "619390144325",
+  appId: "1:619390144325:web:35d96b125501e4e8b1782c",
+  measurementId: "G-HC2Q5DNKDR"
+};
+
+var app = initializeApp(firebaseConfig);
+var auth = getAuth(app);
+var db = getFirestore(app);
+setPersistence(auth, browserLocalPersistence);
+
+var MIN_DEPOSIT = 3000;
+var MAX_DEPOSIT = 1000000;
+var WHATSAPP_NUMBER = '22798064667';
+
+var currentAuthUser = null;
+var userData = null;
+var currentUserId = null;
+var isSending = false;
+
+var amountInput = document.getElementById('amountInput');
+var displayAmount = document.getElementById('displayAmount');
+var chipsRow = document.getElementById('chipsRow');
+var amountError = document.getElementById('amountError');
+var amountErrorText = document.getElementById('amountErrorText');
+var whatsappBtn = document.getElementById('whatsappBtn');
+var waBtnIcon = document.getElementById('waBtnIcon');
+var waBtnText = document.getElementById('waBtnText');
+var historyList = document.getElementById('historyList');
+var balanceDisplay = document.getElementById('balanceDisplay');
+var toast = document.getElementById('toast');
+var toastText = document.getElementById('toastText');
+var loader = document.getElementById('loader');
+
+function showToast(message, type) {
+  toastText.textContent = message;
+  toast.className = 'toast show ' + (type || 'info');
+  setTimeout(function() { toast.classList.remove('show'); }, 3500);
+}
+
+function formatCurrency(n) {
+  return n.toLocaleString('fr-FR');
+}
+
+function hideAmountError() {
+  amountError.classList.remove('show');
+}
+function showAmountError(msg) {
+  amountErrorText.textContent = msg;
+  amountError.classList.add('show');
+}
+
+function getAmount() {
+  return parseInt(amountInput.value, 10) || 0;
+}
+
+function validateAmount() {
+  var amount = getAmount();
+  whatsappBtn.disabled = true;
+  hideAmountError();
+  if (amount <= 0) {
+    displayAmount.textContent = '0 FCFA';
+    updateChipsActive();
+    return null;
+  }
+  displayAmount.textContent = formatCurrency(amount) + ' FCFA';
+  updateChipsActive();
+  if (amount < MIN_DEPOSIT) {
+    showAmountError('Montant minimum : ' + formatCurrency(MIN_DEPOSIT) + ' FCFA');
+    return null;
+  }
+  if (amount > MAX_DEPOSIT) {
+    showAmountError('Montant maximum : ' + formatCurrency(MAX_DEPOSIT) + ' FCFA');
+    return null;
+  }
+  if (amount % 5 !== 0) {
+    showAmountError('Le montant doit être un multiple de 5 FCFA');
+    return null;
+  }
+  whatsappBtn.disabled = false;
+  return amount;
+}
+
+function updateChipsActive() {
+  var amount = getAmount();
+  chipsRow.querySelectorAll('.chip').forEach(function(chip) {
+    chip.classList.toggle('active', Number(chip.dataset.amount) === amount);
+  });
+}
+
+amountInput.addEventListener('input', validateAmount);
+chipsRow.querySelectorAll('.chip').forEach(function(chip) {
+  chip.addEventListener('click', function() {
+    amountInput.value = chip.dataset.amount;
+    validateAmount();
+  });
+});
+
+// ================================================================
+// DEMANDE MANUELLE VIA WHATSAPP
+// ================================================================
+async function sendManualRequest() {
+  if (isSending) return;
+  var amount = validateAmount();
+  if (!amount) return;
+
+  if (!currentAuthUser || !currentUserId) {
+    showToast('Session expirée — reconnectez-vous.', 'error');
+    return;
+  }
+
+  isSending = true;
+  whatsappBtn.disabled = true;
+  waBtnIcon.className = 'fas fa-spinner fa-spin';
+  waBtnText.textContent = 'Préparation de la demande…';
+
+  try {
+    var userName = (userData && (userData.fullName || (userData.prenom + ' ' + (userData.nom || '')).trim())) || 'Membre';
+    var phone = ((userData && userData.phone) || '').replace(/\D/g, '');
+    var indicatif = (userData && userData.indicatif) || '+227';
+
+    // 1. Enregistrer la demande en attente côté Firestore (statut en_attente,
+    //    source whatsapp — l'admin la voit dans sa console et crédite après
+    //    réception effective du transfert).
+    var today = new Date().toISOString().split('T')[0];
+    try {
+      await addDoc(collection(db, 'depots'), {
+        userId: currentUserId,
+        displayId: (userData && (userData.id || userData.customerId)) || '',
+        userName: userName,
+        userEmail: (userData && userData.email) || (currentAuthUser.email || ''),
+        userPhone: phone,
+        userIndicatif: indicatif,
+        montant: amount,
+        date: today,
+        createdAt: new Date().toISOString(),
+        timestamp: new Date().toISOString(),
+        statut: 'en_attente',
+        type: 'recharge',
+        source: 'whatsapp_manuel',
+        paymentMethod: 'manuel_whatsapp',
+        provider: 'manuel',
+        statutPaiement: 'demande_envoyee'
+      });
+    } catch (e) {
+      console.warn('Enregistrement local de la demande impossible :', e && e.message);
+    }
+
+    // 2. Ouvrir WhatsApp avec le message pré-rempli
+    var message =
+      'NOUVELLE DEMANDE DE RECHARGE (MANUELLE)\n\n' +
+      'Nom : ' + userName + '\n' +
+      'ID : ' + currentUserId + '\n' +
+      'Téléphone : ' + indicatif + ' ' + phone + '\n' +
+      'Montant : ' + formatCurrency(amount) + ' FCFA\n' +
+      'Date : ' + new Date().toLocaleDateString('fr-FR') + '\n\n' +
+      'Merci de me communiquer le numéro Mobile Money pour le transfert.';
+    var waUrl = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(message);
+
+    showToast('Demande enregistrée — ouverture de WhatsApp…', 'success');
+    setTimeout(function() {
+      window.open(waUrl, '_blank');
+    }, 600);
+  } catch (e) {
+    console.error('Erreur demande manuelle:', e);
+    showToast('Erreur — réessayez dans un instant.', 'error');
+  } finally {
+    isSending = false;
+    waBtnIcon.className = 'fab fa-whatsapp';
+    waBtnText.textContent = 'Envoyer la demande via WhatsApp';
+    validateAmount();
+  }
+}
+
+whatsappBtn.addEventListener('click', sendManualRequest);
+
+// ================================================================
+// HISTORIQUE DES RECHARGES
+// ================================================================
+async function loadHistory() {
+  if (!currentUserId) return;
+  try {
+    var q = query(
+      collection(db, 'depots'),
+      where('userId', '==', currentUserId),
+      orderBy('createdAt', 'desc'),
+      limit(10)
+    );
+    var snap = await getDocs(q);
+    if (snap.empty) {
+      historyList.innerHTML = '<p style="color:var(--text-dim);font-size:12.5px;text-align:center;padding:8px 0;">Aucune recharge pour le moment.</p>';
+      return;
+    }
+    var html = '';
+    snap.forEach(function(d) {
+      var dep = d.data() || {};
+      var amount = Number(dep.montant || 0);
+      var statut = dep.statut || 'en_attente';
+      var badge = statut === 'validé' || statut === 'valide'
+        ? '<span style="color:var(--success);">✓ Confirmée</span>'
+        : statut === 'rejete' || statut === 'rejeté'
+          ? '<span style="color:var(--danger);">✗ Rejetée</span>'
+          : '<span style="color:var(--accent);">⏳ En attente</span>';
+      var src = dep.source === 'whatsapp_manuel' ? ' <i class="fab fa-whatsapp" style="color:#1FA855;"></i>' : '';
+      html += '<div class="history-item"><div class="left"><span class="amount">' + formatCurrency(amount) + ' FCFA</span>' + src + '</div><div class="right">' + badge + '</div></div>';
+    });
+    historyList.innerHTML = html;
+  } catch (e) {
+    console.warn('Historique:', e && e.message);
+    historyList.innerHTML = '<p style="color:var(--text-dim);font-size:12.5px;text-align:center;padding:8px 0;">Historique indisponible.</p>';
+  }
+}
+
+// ================================================================
+// ANTI-DÉCONNEXION — garde de session robuste
+// ================================================================
+function showSessionRestore() {
+  if (document.getElementById('vestoraRestore')) return;
+  var el = document.createElement('div');
+  el.id = 'vestoraRestore';
+  el.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);'
+    + 'background:rgba(26,58,42,.92);color:#F5F0E8;font-size:12px;padding:8px 16px;'
+    + 'border-radius:999px;z-index:99999;border:1px solid rgba(184,134,11,.25);'
+    + 'box-shadow:0 6px 18px rgba(0,0,0,.4);font-family:Inter,sans-serif;';
+  el.textContent = '\u27f3 Restauration de votre session\u2026';
+  document.body.appendChild(el);
+}
+function hideSessionRestore() {
+  var el = document.getElementById('vestoraRestore');
+  if (el) el.remove();
+}
+
+var authChecked = false;
+
+onAuthStateChanged(auth, function(user) {
+  if (user) {
+    currentAuthUser = user;
+    currentUserId = user.uid;
+    localStorage.setItem('ARVEXA_current_user', user.uid);
+    hideSessionRestore();
+    var cached = localStorage.getItem('ARVEXA_user_data');
+    if (cached) {
+      try {
+        userData = JSON.parse(cached);
+        if (userData.balance !== undefined) {
+          balanceDisplay.innerHTML = formatCurrency(Number(userData.balance) || 0) + ' <span class="unit">FCFA</span>';
+        }
+      } catch (e) {}
+    }
+    getDoc(doc(db, 'users', user.uid)).then(function(snap) {
+      if (snap.exists()) {
+        userData = snap.data();
+        localStorage.setItem('ARVEXA_user_data', JSON.stringify(userData));
+        balanceDisplay.innerHTML = formatCurrency(Number(userData.balance) || 0) + ' <span class="unit">FCFA</span>';
+      }
+      loader.classList.add('hidden');
+      validateAmount();
+    }).catch(function() {
+      loader.classList.add('hidden');
+      validateAmount();
+    });
+    loadHistory();
+    authChecked = true;
+  } else {
+    var savedUid = localStorage.getItem('ARVEXA_current_user');
+    var goToLogin = function() {
+      if (window.__arvRedirect) return;
+      window.__arvRedirect = true;
+      localStorage.removeItem('ARVEXA_current_user');
+      window.location.href = 'login.html?reason=session';
+    };
+    if (savedUid && !authChecked) {
+      showSessionRestore();
+      setTimeout(function() {
+        if (auth.currentUser) { hideSessionRestore(); return; }
+        setTimeout(function() {
+          hideSessionRestore();
+          if (!auth.currentUser) goToLogin();
+        }, 6000);
+      }, 4000);
+    } else if (!authChecked) {
+      goToLogin();
+    }
+    authChecked = true;
+  }
+});
+
+console.log('VESTORA - Page recharge manuelle chargée');
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
-  <meta name="description" content="ARVEXA - Connexion à votre compte">
+  <meta name="description" content="VESTORA - Connexion à votre compte">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
@@ -21,7 +21,7 @@
       --primary: #1A3A2A;
       --primary-dark: #0A1A12;
       --primary-light: #2A5A3A;
-      --accent: #B8860B;
+      --accent: #C9971A;
       --accent-dim: rgba(184, 134, 11, 0.08);
       --success: #2D7D5A;
       --bg-dark: #0A0A0A;
@@ -50,7 +50,7 @@
       font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
       background: var(--bg-dark);
       color: var(--text-light);
-      font-size: 14px;
+      font-size: 15px;
       line-height: 1.6;
       min-height: 100vh;
       display: flex;
@@ -592,7 +592,7 @@
 <!-- ===== HEADER ===== -->
 <header class="header">
   <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
-  <a href="index.html" class="logo-text">ARVE<span>XA</span></a>
+  <a href="index.html" class="logo-text">VEST<span>ORA</span></a>
   <div class="header-actions">
     <span class="notif-badge" id="notifBadge">
       <i class="fas fa-circle"></i> <span id="notifStatusText">🔔</span>
@@ -605,7 +605,7 @@
 <main class="container">
   <div class="login-card">
     <div class="login-header">
-      <h1>Bienvenue sur <span>ARVEXA</span></h1>
+      <h1>Bienvenue sur <span>VESTORA</span></h1>
       <p>Connectez-vous pour accéder à votre espace</p>
     </div>
 
@@ -764,7 +764,7 @@ var db = getFirestore(app);
 var messaging = getMessaging(app);
 
 // VAPID Key
-var VAPID_KEY = "BJKkMr-LMevY9HePx3vzYqWMILwAV8mxwOdfkbR-PvEu_m7eu309ygioDNLLqW1wRc2b93Irb1svNnLQIpegquk";
+var VAPID_KEY = "BA8jFHMi3fNPkB4iAqib8GJnrq1_8KR2u_PyQjI2q5rp6rzmaGAsZ_aHm7TP1FqvXg4ZhOUBQUrQ6jpEf9qmrlM";
 
 setPersistence(auth, browserLocalPersistence);
 
@@ -861,7 +861,7 @@ function sendTelegramMessage(message) {
   return fetch('/api/notify', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title: 'ARVEXA', message: message })
+    body: JSON.stringify({ title: 'VESTORA', message: message })
   }).then(function(response) {
     return response.json();
   }).then(function(data) {
@@ -904,7 +904,7 @@ loginForm.addEventListener('submit', function(e) {
           // Si c'est l'admin, envoyer Telegram
           if (user.email === 'gagneavecia@gmail.com') {
             sendTelegramMessage(
-              '👑 <b>YO BOSS ! Connecté à ARVEXA</b>\n\n' +
+              '👑 <b>YO BOSS ! Connecté à VESTORA</b>\n\n' +
               '📱 Connexion admin réussie\n' +
               '🕐 ' + new Date().toLocaleString('fr-FR') + '\n\n' +
               '🔗 <a href="' + location.origin + '/admin/index.html">Dashboard admin</a>'
@@ -958,7 +958,7 @@ googleBtn.addEventListener('click', function() {
           var data = docSnap.data();
           if (user.email === 'gagneavecia@gmail.com') {
             sendTelegramMessage(
-              '👑 <b>YO BOSS ! Connecté à ARVEXA (Google)</b>\n\n' +
+              '👑 <b>YO BOSS ! Connecté à VESTORA (Google)</b>\n\n' +
               '📱 Connexion admin réussie via Google\n' +
               '🕐 ' + new Date().toLocaleString('fr-FR') + '\n\n' +
               '🔗 <a href="' + location.origin + '/admin/index.html">Dashboard admin</a>'
@@ -1184,7 +1184,7 @@ if (googleBtn) {
   console.log('❌ googleBtn non trouvé');
 }
 
-console.log("🔐 ARVEXA - Page de connexion chargée");
+console.log("🔐 VESTORA - Page de connexion chargée");
 </script>
 </body>
 </html>

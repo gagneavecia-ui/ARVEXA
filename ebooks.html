@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
-  <meta name="description" content="ARVEXA - Bibliothèque numérique">
+  <meta name="description" content="VESTORA - Bibliothèque numérique">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
@@ -21,7 +21,7 @@
       --primary: #1A3A2A;
       --primary-dark: #0A1A12;
       --primary-light: #2A5A3A;
-      --accent: #B8860B;
+      --accent: #C9971A;
       --accent-dim: rgba(184, 134, 11, 0.08);
       --success: #2D7D5A;
       --bg-dark: #0A0A0A;
@@ -50,7 +50,7 @@
       font-family: 'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
       background: var(--bg-dark);
       color: var(--text-light);
-      font-size: 14px;
+      font-size: 15px;
       line-height: 1.6;
       min-height: 100vh;
       overflow-x: hidden;
@@ -728,7 +728,7 @@
     <h2>🔒 Activez votre compte <span>Premium</span></h2>
     <p class="popup-subtitle">
       Effectuez votre <strong>premier dépôt</strong> de <strong>3 000 FCFA</strong>
-      et débloquez <strong>TOUTES</strong> les fonctionnalités ARVEXA !
+      et débloquez <strong>TOUTES</strong> les fonctionnalités VESTORA !
     </p>
     <ul class="features-list">
       <li><i class="fas fa-check-circle"></i> 📚 Tous les e-books</li>
@@ -752,7 +752,7 @@
 <!-- ===== HEADER ===== -->
 <header class="header">
   <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
-  <a href="index.html" class="logo">ARVE<span>XA</span></a>
+  <a href="index.html" class="logo">VEST<span>ORA</span></a>
   <div class="header-placeholder"></div>
 </header>
 
@@ -1059,7 +1059,7 @@ function renderEbooks(ebooks) {
     return `
       <div class="ebook-card" data-id="${ebook.id}" style="animation-delay: ${index * 0.05}s;">
         <div class="image-wrap">
-          <img src="${ebook.coverImage || 'https://via.placeholder.com/300x400/1A3A2A/B8860B?text=ARVEXA'}" 
+          <img src="${ebook.coverImage || 'https://via.placeholder.com/300x400/1A3A2A/B8860B?text=VESTORA'}" 
                alt="${safeTitle}" 
                class="ebook-image"
                loading="lazy"
@@ -1110,7 +1110,7 @@ function renderEbooks(ebooks) {
 // ================================================================
 function handleEbookClick(ebook) {
   if (isUnlocked) {
-   window.location.href = `ebooks/${ebook.id}.html`;
+   window.location.href = `lire-ebook.html?id=${ebook.id}`;
     return;
   }
   showPremiumPopup();
@@ -1234,9 +1234,9 @@ function listenUser(uid) {
 // ANTI-DÉCONNEXION — indicateur de restauration de session
 // ================================================================
 function showSessionRestore() {
-  if (document.getElementById('arvexaRestore')) return;
+  if (document.getElementById('vestoraRestore')) return;
   var el = document.createElement('div');
-  el.id = 'arvexaRestore';
+  el.id = 'vestoraRestore';
   el.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);'
     + 'background:rgba(26,58,42,.92);color:#F5F0E8;font-size:12px;padding:8px 16px;'
     + 'border-radius:999px;z-index:99999;border:1px solid rgba(184,134,11,.25);'
@@ -1245,7 +1245,7 @@ function showSessionRestore() {
   document.body.appendChild(el);
 }
 function hideSessionRestore() {
-  var el = document.getElementById('arvexaRestore');
+  var el = document.getElementById('vestoraRestore');
   if (el) el.remove();
 }
 
@@ -1271,6 +1271,8 @@ onAuthStateChanged(auth, (user) => {
     // coupées à tort. Grâce étendue + double vérification ci-dessous.
     const savedUid = localStorage.getItem('ARVEXA_current_user');
     const goToLogin = () => {
+      if (window.__arvRedirect) return;
+      window.__arvRedirect = true;
       localStorage.removeItem('ARVEXA_current_user');
       window.location.href = 'login.html?reason=session';
     };
@@ -1290,7 +1292,7 @@ onAuthStateChanged(auth, (user) => {
   }
 });
 
-console.log('📚 ARVEXA - Bibliothèque numérique chargée');
+console.log('📚 VESTORA - Bibliothèque numérique chargée');
 </script>
 </body>
 </html>
