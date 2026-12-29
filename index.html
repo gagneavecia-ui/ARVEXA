@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
+  <title>VESTORA Finance — Construisez votre avenir financier</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
   <meta name="theme-color" content="#0A0A0A">
   <meta name="description" content="VESTORA - Plateforme d'affiliation et de Finance">
@@ -1817,6 +1818,8 @@ onAuthStateChanged(auth, async function(user) {
       isPageLoading = false;
     }
     
+    // Masquage dès le chargement complet + repli à 2 s (fonction idempotente)
+    if (document.readyState === "complete") hideLoadingScreen(); else window.addEventListener("load", hideLoadingScreen);
     setTimeout(hideLoadingScreen, 2000);
     
 } else {
